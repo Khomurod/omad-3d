@@ -1,0 +1,183 @@
+<title>ТЦ OMAD в 3D</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Unbounded:wght@500&display=swap">
+<style>
+/* Layout: full-bleed 3D stage; floating stone-white panels: brand top-left, floor rail left, view tools top-right, info/list drawer right (bottom sheet on phones). */
+:root{
+  --bg:#e9ece9; --panel:rgba(250,249,246,.9); --panel-solid:#faf9f6; --fg:#1d2729; --muted:#5d6a6c; --line:rgba(29,39,41,.14);
+  --teal:#1f6f80; --teal-ink:#ffffff; --gold:#a8822f; --doc:#1f6f80; --photo:#7a6418; --approx:#a3501f;
+  --doc-bg:rgba(31,111,128,.12); --photo-bg:rgba(168,130,47,.16); --approx-bg:rgba(163,80,31,.13);
+  --shadow:0 6px 24px rgba(20,30,32,.14);
+  --f-display:"Unbounded","Golos Text",system-ui,sans-serif; --f-body:"Golos Text",system-ui,-apple-system,"Segoe UI",sans-serif; --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#15191a; --panel:rgba(26,31,33,.9); --panel-solid:#1a1f21; --fg:#e8ecea; --muted:#9aa7a8; --line:rgba(232,236,234,.14);
+  --teal:#58b3c3; --teal-ink:#0e1517; --gold:#d6b25e; --doc:#6cc2d1; --photo:#dcc06a; --approx:#e59263;
+  --doc-bg:rgba(88,179,195,.16); --photo-bg:rgba(214,178,94,.16); --approx-bg:rgba(229,146,99,.16); --shadow:0 6px 24px rgba(0,0,0,.4); color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#15191a; --panel:rgba(26,31,33,.9); --panel-solid:#1a1f21; --fg:#e8ecea; --muted:#9aa7a8; --line:rgba(232,236,234,.14);
+  --teal:#58b3c3; --teal-ink:#0e1517; --gold:#d6b25e; --doc:#6cc2d1; --photo:#dcc06a; --approx:#e59263;
+  --doc-bg:rgba(88,179,195,.16); --photo-bg:rgba(214,178,94,.16); --approx-bg:rgba(229,146,99,.16); --shadow:0 6px 24px rgba(0,0,0,.4); color-scheme:dark }
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;overflow:hidden}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;pointer-events:auto;font:500 12px/1.2 var(--f-body);background:var(--panel-solid);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:3px 7px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.12);font-variant-numeric:tabular-nums;cursor:pointer}
+div.lbl{cursor:default}
+.lbl.ap{border-style:dashed;border-color:var(--approx)}
+.lbl.street{background:transparent;border:0;box-shadow:none;color:#f3f4f1;font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:11px;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.lbl.feat{font-size:11px;color:var(--muted)}
+.ui{position:fixed;z-index:5}
+.card{background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.brand{top:calc(12px + env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));padding:10px 14px;max-width:min(360px,calc(100vw - 32px))}
+.brand h1{font:500 17px/1.1 var(--f-display);margin:0;letter-spacing:.01em}
+.brand h1 b{color:var(--gold);font-weight:500}
+.brand p{margin:4px 0 0;color:var(--muted);font-size:12px}
+.rail{left:max(16px,env(safe-area-inset-left,0px));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:4px;padding:6px}
+.rail .cap{font:500 10px var(--f-mono);color:var(--muted);text-align:center;letter-spacing:.08em;padding:2px 0 4px}
+.btn{font:500 13px var(--f-body);color:var(--fg);background:transparent;border:1px solid transparent;border-radius:8px;padding:8px 11px;cursor:pointer;min-height:36px;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.btn:hover{background:var(--line)}
+.btn:focus-visible,.lnk:focus-visible,.lbl:focus-visible,tr[data-u]:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.btn[aria-pressed="true"]{background:var(--teal);color:var(--teal-ink)}
+.rail .btn{min-width:64px;font-variant-numeric:tabular-nums}
+.rail .btn small{font:400 10px var(--f-mono);opacity:.75}
+.tools{top:calc(12px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));display:flex;gap:2px;padding:4px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 32px)}
+.dock{bottom:calc(14px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);display:flex;gap:2px;padding:4px;align-items:center}
+.dock .sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+#layers{bottom:calc(66px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);display:flex;gap:2px;padding:4px;z-index:6;max-width:calc(100vw - 16px)}
+.hint{bottom:calc(70px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);font-size:12px;color:var(--muted);padding:6px 12px;max-width:min(560px,calc(100vw - 32px));text-align:center}
+#panel{right:max(16px,env(safe-area-inset-right,0px));top:calc(64px + env(safe-area-inset-top,0px));bottom:calc(76px + env(safe-area-inset-bottom,0px));width:340px;display:flex;flex-direction:column;gap:10px;pointer-events:none}
+#panel>.card{pointer-events:auto;padding:14px 16px;overflow:auto;min-height:0}
+#info{position:relative;flex:0 0 auto;max-height:55%}
+#info h2{font:600 16px/1.25 var(--f-body);margin:4px 0 6px;text-wrap:balance}
+.eyebrow{font:500 10.5px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.x{position:absolute;top:8px;right:8px;min-height:30px;padding:4px 8px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0 8px}
+.kv dt{color:var(--muted)} .kv dd{margin:0;font-variant-numeric:tabular-nums;font-family:var(--f-mono);font-size:12.5px}
+.note{margin:0;color:var(--muted);line-height:1.45;font-size:13px}
+.pill{display:inline-block;font:500 10.5px var(--f-body);padding:1px 7px;border-radius:99px;vertical-align:1px;white-space:nowrap}
+.s-doc{background:var(--doc-bg);color:var(--doc)} .s-photo{background:var(--photo-bg);color:var(--photo)} .s-approx{background:var(--approx-bg);color:var(--approx)}
+#listcard{flex:1 1 auto}
+#listcard h3,.sect h3{font:600 13px var(--f-body);margin:0 0 8px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{font:500 10.5px var(--f-mono);color:var(--muted);text-align:left;letter-spacing:.06em;text-transform:uppercase;padding:4px 4px;border-bottom:1px solid var(--line)}
+.tbl td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.35}
+.tbl .n{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--f-mono);font-size:12px;white-space:nowrap}
+.tbl .num{font-family:var(--f-mono);font-size:12px;color:var(--muted);white-space:nowrap}
+.tbl.sel tbody tr{cursor:pointer} .tbl.sel tbody tr:hover{background:var(--line)} .tbl tr.on{background:var(--doc-bg)}
+.tbl tfoot td,.tbl tr.tot td{font-weight:600;border-bottom:0}
+.lnk{font:inherit;color:var(--teal);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.muted{color:var(--muted);line-height:1.45;margin:0 0 10px} .small{font-size:12px;margin-top:10px}
+.sect{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.sect ul{margin:0;padding-left:18px;color:var(--muted);line-height:1.45;font-size:12.5px} .sect li{margin-bottom:4px}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+#measure-out{top:calc(64px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);padding:8px 14px;font-size:13px;font-variant-numeric:tabular-nums}
+.compass{bottom:calc(14px + env(safe-area-inset-bottom,0px));left:max(16px,env(safe-area-inset-left,0px));width:52px;height:52px;border-radius:50%;display:grid;place-items:center}
+#needle{width:36px;height:36px}
+#b-panel{display:none}
+#loading{position:fixed;inset:0;display:grid;place-items:center;font:500 14px var(--f-body);color:var(--muted);z-index:20;background:var(--bg)}
+.mono{font-family:var(--f-mono)}
+@media (max-width:820px){
+  .rail{top:auto;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:none;flex-direction:row}
+  .rail .cap{display:none} .rail .btn{min-width:44px;padding:6px 8px}
+  .hint{display:none}
+  #layers{bottom:calc(128px + env(safe-area-inset-bottom,0px))} #layers .btn{padding:6px 8px;font-size:12.5px;min-height:38px}
+  #b-panel{display:inline-flex}
+  .dock{left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));transform:none;justify-content:space-between}
+  .dock .btn{padding:6px 7px;font-size:12.5px;min-height:38px} .dock .sep{display:none}
+  #panel{left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));width:auto;top:auto;bottom:calc(128px + env(safe-area-inset-bottom,0px));max-height:52vh;display:none}
+  #panel.open{display:flex}
+  #info{max-height:none}
+  .brand{padding:8px 12px} .brand p{display:none}
+  .tools{top:calc(60px + env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));right:auto;justify-content:flex-start}
+  .compass{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px));left:auto;right:max(16px,env(safe-area-inset-right,0px));width:44px;height:44px}
+  #measure-out{top:calc(108px + env(safe-area-inset-top,0px));max-width:calc(100vw - 32px)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div id="stage" aria-label="3D-модель торгового центра OMAD"></div>
+<div id="labels"></div>
+<div id="loading">Строю модель здания…</div>
+
+<header class="ui card brand">
+  <h1>ТЦ <b>OMAD</b> · 3D</h1>
+  <p>Кува, ул. Ахмада Яссавий, 57А · 2 этажа и подвал · модель <span id="ver"></span></p>
+</header>
+
+<nav class="ui card rail" aria-label="Этажи">
+  <div class="cap">ЭТАЖИ</div>
+  <button class="btn" data-floor="all" aria-pressed="true" type="button">Всё</button>
+  <button class="btn" data-floor="f2" aria-pressed="false" type="button">2 <small>+4,20</small></button>
+  <button class="btn" data-floor="f1" aria-pressed="false" type="button">1 <small>±0,00</small></button>
+  <button class="btn" data-floor="b" aria-pressed="false" type="button">П <small>−2,90</small></button>
+</nav>
+
+<div class="ui card tools" role="toolbar" aria-label="Виды">
+  <button class="btn" data-view="front" type="button">Фасад</button>
+  <button class="btn" data-view="rear" type="button">Сзади</button>
+  <button class="btn" data-view="top" type="button">Сверху</button>
+  <button class="btn" id="b-reset" type="button">Сброс</button>
+</div>
+
+<div class="ui card dock" role="toolbar" aria-label="Режим">
+  <button class="btn" id="b-out" aria-pressed="true" type="button">Снаружи</button>
+  <button class="btn" id="b-in" aria-pressed="false" type="button">Внутри</button>
+  <span class="sep"></span>
+  <button class="btn" id="b-layers" aria-expanded="false" aria-controls="layers" type="button">Слои</button>
+  <button class="btn" id="b-measure" aria-pressed="false" type="button">Рулетка</button>
+  <button class="btn" id="b-panel" aria-expanded="false" aria-controls="panel" type="button">Список</button>
+</div>
+
+<div class="ui card" id="layers" hidden role="group" aria-label="Слои модели">
+  <button class="btn" id="b-labels" aria-pressed="true" type="button">Подписи</button>
+  <button class="btn" id="b-signs" aria-pressed="true" type="button" title="Банкомат у входа и киоски — временные объекты">Банкомат и киоски</button>
+  <button class="btn" id="b-trees" aria-pressed="true" type="button" title="Сосны и деревья: выключите, чтобы открыть фасад">Деревья</button>
+  <button class="btn" id="b-plot" aria-pressed="true" type="button" title="Граница участка: замер по спутниковому снимку, точность около 1 м">Граница</button>
+</div>
+<div class="ui card hint" id="hint">Тяните — вращать, колесо или щипок — масштаб, правая кнопка или два пальца — сдвиг. Нажмите на помещение, чтобы увидеть размеры.</div>
+<div class="ui card" id="measure-out" hidden role="status" aria-live="polite"></div>
+<div class="ui card compass" aria-hidden="true">
+  <svg id="needle" viewBox="0 0 36 36"><polygon points="18,3 23,19 18,16 13,19" fill="#c2492a"/><polygon points="18,33 23,19 18,22 13,19" fill="currentColor" opacity=".35"/></svg>
+</div>
+
+<aside class="ui" id="panel" aria-label="Сведения">
+  <section class="card" id="info" hidden aria-live="polite">
+    <button class="btn x" id="info-close" type="button" aria-label="Закрыть">✕</button>
+    <div id="info-body"></div>
+  </section>
+  <section class="card" id="listcard">
+    <h3 id="list-title">Помещения</h3>
+    <div class="legend"><span class="pill s-doc">по документам</span><span class="pill s-photo">по фото, ±1 м</span><span class="pill s-approx">предварительно</span></div>
+    <div id="list"></div>
+    <div class="sect">
+      <h3>Площадь застройки</h3>
+      <p class="muted mono" id="fp" style="font-size:12px"></p>
+    </div>
+    <div class="sect">
+      <h3>Что не проверено</h3>
+      <ul id="unverified"></ul>
+    </div>
+    <div class="sect">
+      <h3>Источники</h3>
+      <ul><li>Чертежи 2004 г.: план 2-го этажа, фасад, разрез, отметки высот</li><li>Кадастровое дело 2009 г.: площади помещений по этажам</li><li>Фото фасадов и спутниковые снимки</li><li>Эскиз 1-го этажа, сохранённый владельцем 18.10.2026</li></ul>
+    </div>
+  </section>
+</aside>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+/*__MODEL__*/
+</script>
+<script>
+(function(){
+  if (!window.THREE || !THREE.OrbitControls) { document.getElementById("loading").textContent = "Не удалось загрузить 3D-библиотеку. Обновите страницу."; return; }
+  try {
+/*__VIEWER__*/
+  } catch (e) { document.getElementById("loading").hidden = false; document.getElementById("loading").textContent = "Ошибка построения модели: " + e.message; console.error(e); }
+})();
+</script>

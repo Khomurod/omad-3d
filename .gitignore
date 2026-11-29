@@ -1,0 +1,9 @@
+# собранная страница и выгрузки
+src/omad-3d.html
+*.glb
+shots/
+tools/shots/
+# закрытые данные (не публикуются)
+src/private/
+# зависимости
+node_modules/
