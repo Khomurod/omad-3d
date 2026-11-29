@@ -26,9 +26,49 @@
   (function () {   // владелец, 20.11.2026: чистое здание — без баннеров и вывесок арендаторов; в слое остаются банкомат и киоски
     var am = M.atm, atm = sign(am.x1 - am.x0 - 0.1, 0.36, function (g, w, h) { g.fillStyle = "#0d47a1"; g.fillRect(0, 0, w, h); drawText(g, "BANKOMAT", w / 2, h / 2, w * 0.9, h * 0.7, null, "#ffffff", "800"); }, { name: "bankomat" });
     at(atm, (am.x0 + am.x1) / 2, LV.ground + am.h - 0.25, am.z1 + 0.012);
+    inEl(atmEl, function () { tagMesh(atm, "Табличка BANKOMAT"); });
   })();
 
   flush();
+
+  /* ---------------- номера деталей: зона-элемент.часть; элементы — по порядку вдоль фасада, части — в порядке постройки (снизу вверх, слева направо) ---------------- */
+  var ZONES = {
+    "Ф": { name: "Главный фасад", axis: "x" }, "З": { name: "Западный фасад", axis: "z" }, "В": { name: "Восточный фасад", axis: "z" },
+    "С": { name: "Задний фасад", axis: "x" }, "К": { name: "Кровля и свод", axis: "x" }, "Б": { name: "Восьмигранная башня", axis: "y" },
+    "И": { name: "Интерьер", axis: "x" }, "П": { name: "Подвал", axis: "x" }, "У": { name: "Участок", axis: "z" }, "Т": { name: "Банкомат и киоски", axis: "x" }
+  };
+  var ZORDER = ["Ф", "З", "В", "С", "К", "Б", "И", "П", "У", "Т"];
+  var detByCode = {};
+  (function numberDetails() {
+    function key(bb, ax) {
+      var c = bb.getCenter(new THREE.Vector3()), r = function (v) { return Math.round(v * 20); };
+      var main = ax === "x" ? c.x : (ax === "z" ? c.z : c.y);
+      return [r(main), r(c.y), r(c.x), r(c.z)];
+    }
+    function cmp(a, b) { for (var i = 0; i < 4; i++) if (a._k[i] !== b._k[i]) return a._k[i] - b._k[i]; return a._i - b._i; }
+    // страховка: кусок, не попавший ни в один элемент, всё равно получает номер — в элементе «Прочие детали» своей зоны
+    var GZ = { f1: "И", f2: "И", roof: "К", site: "У", trees: "У", plot: "У", signs: "Т", b: "П" }, spare = {};
+    DET.orphans = DET.parts.filter(function (p) { return !p.el; });
+    DET.orphans.forEach(function (p) {
+      var z = GZ[Object.keys(p.groups)[0]] || "У";
+      var e = spare[z] || (spare[z] = { zone: z, name: "Прочие детали", info: {}, parts: [], bb: new THREE.Box3() });
+      if (!e.parts.length) DET.els.push(e);
+      p.el = e; e.parts.push(p); e.bb.union(p.bb);
+    });
+    var byZone = {};
+    DET.els.forEach(function (e, i) { e._i = i; if (e.parts.length) (byZone[e.zone] = byZone[e.zone] || []).push(e); });
+    Object.keys(byZone).forEach(function (z) {
+      var ax = (ZONES[z] || { axis: "x" }).axis, list = byZone[z];
+      list.forEach(function (e) { e._k = key(e.bb, ax); });
+      list.sort(cmp);
+      var w = Math.max(3, String(list.length).length);
+      list.forEach(function (e, n) {
+        e.code = z + "-" + String(n + 1).padStart(w, "0"); detByCode[e.code] = e;
+        var pw = Math.max(2, String(e.parts.length).length);
+        e.parts.forEach(function (p, j) { p.code = e.code + "." + String(j + 1).padStart(pw, "0"); detByCode[p.code] = p; });
+      });
+    });
+  })();
 
 
   /* ---------------- units (помещения) ---------------- */

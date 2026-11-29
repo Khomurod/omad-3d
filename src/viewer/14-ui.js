@@ -53,7 +53,7 @@
       $("hint").textContent = "Внутри: тяните, чтобы осмотреться. Двойной клик или двойное касание по полу — перейти туда. Клавиши W A S D — шаг.";
     } else {
       flyTo(view(state.floor === "all" ? "home" : state.floor));
-      $("hint").textContent = "Тяните — вращать, колесо или щипок — масштаб, правая кнопка или два пальца — сдвиг. Нажмите на помещение, чтобы увидеть размеры.";
+      $("hint").textContent = "Тяните — вращать, колесо или щипок — масштаб, правая кнопка или два пальца — сдвиг. Нажмите на любую деталь или помещение — откроется карточка с номером и размерами.";
     }
   }
 
@@ -84,8 +84,9 @@
       tr.onclick = go; tr.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } };
     });
   }
-  function select(u) {
+  function select(u, keepDetail) {
     selected = u;
+    if (!keepDetail) { selDet = null; clearHL(); markDetRows(); }
     unitMeshes.forEach(function (m) {
       var on = m.userData.unit === u;
       m.material.opacity = on ? (m.userData.unit.slab ? 0.25 : 0.85) : m.userData.baseOpacity;
@@ -104,6 +105,138 @@
       (u._modelArea ? '<dt>Площадь в модели</dt><dd>' + fmt(u._modelArea, 1) + ' м²</dd>' : '') + '</dl>' +
       '<p class="note">' + u.note + '</p>';
   }
+
+  /* ---------- детали: выбор по клику, подсветка, карточка ---------- */
+  var selDet = null, hl = null;
+  function pidOfHit(hit) {
+    if (!hit) return -1;
+    var o = hit.object; if (o.userData.pid != null) return o.userData.pid;
+    var a = o.geometry && o.geometry.attributes.pid; if (!a || !hit.face) return -1;
+    return a.getX(hit.face.a);
+  }
+  function clearHL() { if (hl) { scene.remove(hl); hl.traverse(function (o) { if (o.geometry) o.geometry.dispose(); }); hl = null; } }
+  function highlight(ids) {
+    clearHL(); var set = {}; ids.forEach(function (i) { set[i] = 1; });
+    var pos = [], v = new THREE.Vector3();
+    function take(o, P, from, to) { for (var i = from; i < to; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); pos.push(v.x, v.y, v.z); } }
+    scene.updateMatrixWorld(true);
+    scene.traverse(function (o) {
+      if (!o.isMesh || !o.geometry) return;
+      var P = o.geometry.attributes.position;
+      if (o.userData.pid != null) {
+        if (!set[o.userData.pid]) return;
+        var g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry; take(o, g.attributes.position, 0, g.attributes.position.count); return;
+      }
+      var a = o.geometry.attributes.pid; if (!a) return;
+      for (var t = 0; t < a.count; t += 3) if (set[a.array[t]]) take(o, P, t, t + 3);
+    });
+    if (!pos.length) return;
+    var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    hl = new THREE.Group(); hl.name = "highlight";
+    var fill = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffa21a, transparent: true, opacity: 0.38, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide }));
+    fill.renderOrder = 11; hl.add(fill);
+    var ln = new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), new THREE.LineBasicMaterial({ color: 0xff6a00, transparent: true, opacity: 0.95, depthTest: false }));
+    ln.renderOrder = 12; hl.add(ln);
+    scene.add(hl);
+  }
+  var GROUPNAME = { f1: "1-й этаж", f2: "2-й этаж", roof: "кровля", site: "участок", trees: "деревья", plot: "граница", signs: "банкомат и киоски", b: "подвал" };
+  function fy(v) { return (v > 0.004 ? "+" : (v < -0.004 ? "−" : "±")) + fmt(Math.abs(v)); }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function detBox(d) {                             // габарит в осях модели
+    var bb = d.bb; return { x0: bb.min.x + OX, x1: bb.max.x + OX, y0: bb.min.y, y1: bb.max.y, z0: bb.min.z + OZ, z1: bb.max.z + OZ };
+  }
+  function srcOf(d) { var e = d.parts ? d : d.el; return (d.info && d.info.src) || (e && e.info.src) || "approx"; }
+  function noteOf(d) { var e = d.parts ? d : d.el, a = d.info && d.info.note, b = e && e.info.note; return [a, b].filter(Boolean).filter(function (t, i, arr) { return arr.indexOf(t) === i; }).join(" "); }
+  function selectDetail(d, fly) {
+    selDet = d || null;
+    if (!d) { clearHL(); markDetRows(); return; }
+    var isEl = !!d.parts, e = isEl ? d : d.el, z = ZONES[e.zone] || { name: e.zone, axis: "x" };
+    highlight(isEl ? d.parts.map(function (p) { return p.id; }) : [d.id]);
+    var b = detBox(d), along = z.axis === "z", wdt = along ? b.z1 - b.z0 : b.x1 - b.x0, dep = along ? b.x1 - b.x0 : b.z1 - b.z0;
+    var mats = {}, grp = {}; (isEl ? d.parts : [d]).forEach(function (p) { Object.keys(p.mats).forEach(function (m) { mats[MATNAME[m] || m] = 1; }); Object.keys(p.groups).forEach(function (g) { grp[GROUPNAME[g] || g] = 1; }); });
+    var st = STATUS[srcOf(d)] || STATUS.approx, note = noteOf(d);
+    var html = '<div class="eyebrow">' + esc(z.name) + ' · № ' + d.code + '</div><h2>' + esc(d.name) + '</h2>' +
+      (isEl ? '' : '<p class="muted" style="margin:0 0 6px">Часть элемента <button class="lnk mono" data-code="' + e.code + '">' + e.code + '</button> «' + esc(e.name) + '»</p>') +
+      '<span class="pill ' + st[1] + '">' + st[0] + '</span>' +
+      '<dl class="kv"><dt>Габарит</dt><dd>' + [wdt, dep, b.y1 - b.y0].map(function (v) { return v < 0.005 ? "0" : fmt(v); }).join(" × ") + ' м</dd>' +
+      '<dt></dt><dd class="muted" style="font-family:var(--f-body);font-size:11.5px">ширина × глубина × высота</dd>' +
+      '<dt>Высота</dt><dd>от ' + fy(b.y0) + ' до ' + fy(b.y1) + '</dd>' +
+      '<dt>Где</dt><dd>x ' + fmt(b.x0, 1) + '…' + fmt(b.x1, 1) + ' · z ' + fmt(b.z0, 1) + '…' + fmt(b.z1, 1) + ' м</dd>' +
+      '<dt>Материал</dt><dd style="font-family:var(--f-body)">' + esc(Object.keys(mats).join(", ")) + '</dd>' +
+      '<dt>Слой</dt><dd style="font-family:var(--f-body)">' + esc(Object.keys(grp).join(", ")) + '</dd></dl>' +
+      (note ? '<p class="note">' + esc(note) + '</p>' : '') +
+      '<div class="det-act"><button class="btn" id="det-fly" type="button">Показать</button>' + (isEl ? '' : '<button class="btn" data-code="' + e.code + '" type="button">Весь элемент</button>') + '</div>';
+    var list = e.parts;
+    html += '<div class="sect"><h3>' + (isEl ? 'Части' : 'Все части элемента') + ' · ' + list.length + '</h3><div class="det-parts">' +
+      list.map(function (p) { return '<button class="det-row' + (p === d ? ' on' : '') + '" type="button" data-code="' + p.code + '"><span class="mono">' + p.code + '</span> ' + esc(p.name) + '</button>'; }).join("") + '</div></div>';
+    $("info-body").innerHTML = html; $("info").hidden = false; $("info").scrollTop = 0;
+    if (matchMedia("(max-width:820px)").matches) { $("panel").classList.add("open"); $("b-panel").setAttribute("aria-expanded", "true"); }
+    $("info-body").querySelectorAll("[data-code]").forEach(function (bt) { bt.onclick = function () { selectDetail(detByCode[bt.dataset.code]); }; });
+    $("det-fly").onclick = function () { revealDet(d); selectDetail(d, true); };
+    markDetRows();
+    if (fly) flyToDet(d);
+  }
+  // перед показом из списка: включить этаж и слой, где лежит деталь (иначе она скрыта)
+  function revealDet(d) {
+    var g = {}, e = d.parts ? d : d.el, want = null, f = state.floor;
+    (d.parts || [d]).forEach(function (p) { Object.keys(p.groups).forEach(function (k) { g[k] = 1; }); });
+    if (e.zone === "И" || e.zone === "П") want = g.b ? "b" : (g.f2 ? "f2" : "f1");
+    else if (f !== "all" && (g.roof || g.signs || (g.f2 && f !== "f2") || ((g.f1 || g.site || g.trees || g.plot) && f === "b"))) want = "all";
+    if (want && want !== f) setFloor(want);
+    if (g.signs && !state.signs) $("b-signs").click();
+    if (g.trees && !state.trees) $("b-trees").click();
+    if (g.plot && !state.plot && !$("b-plot").hidden) $("b-plot").click();
+  }
+  // откуда смотреть на деталь: с наружной стороны её фасада, чуть сверху
+  var ZDIR = { "Ф": [0, 0.35, 1], "З": [-1, 0.35, 0.15], "В": [1, 0.35, 0.15], "С": [0, 0.35, -1], "К": [0.25, 1, 0.6], "Б": [0.7, 0.45, 1],
+    "И": [0.2, 1.2, 0.5], "П": [0.2, 1.2, 0.5], "У": [0.25, 1, 0.7], "Т": [0, 0.4, 1] };
+  function flyToDet(d) {
+    var bb = d.bb, c = bb.getCenter(new THREE.Vector3()), r = Math.max(bb.getSize(new THREE.Vector3()).length(), 1.2);
+    var e = d.parts ? d : d.el, z = ZDIR[e.zone] || [0, 0.5, 1], dir = new THREE.Vector3(z[0], z[1], z[2]).normalize();
+    if (state.inside) setInside(false);
+    flyTo({ p: c.clone().add(dir.multiplyScalar(Math.min(Math.max(r * 1.5, 3.5), 70))), t: c }, 800);
+  }
+
+  /* ---------- список деталей с поиском ---------- */
+  function detMatch(d, q) { return d.code.toLowerCase().indexOf(q) === 0 || d.name.toLowerCase().indexOf(q) >= 0; }
+  function buildDetList() {
+    var q = ($("dsearch").value || "").trim().toLowerCase().replace(/^([фзвскбипут])(\d)/, "$1-$2"), zf = $("dzone").value, rows = [], max = 250, total = 0;
+    ZORDER.forEach(function (z) {
+      if (zf && zf !== z) return;
+      var els = DET.els.filter(function (e) { return e.zone === z && e.code; }).sort(function (a, b) { return a.code < b.code ? -1 : 1; });
+      var zr = [];
+      els.forEach(function (e) {
+        var hitEl = !q || detMatch(e, q), hitParts = q ? e.parts.filter(function (p) { return detMatch(p, q); }) : [];
+        if (!hitEl && !hitParts.length) return;
+        total++; if (rows.length + zr.length > max) return;
+        zr.push('<tr data-code="' + e.code + '" tabindex="0"><td class="num">' + e.code + '</td><td>' + esc(e.name) + '</td><td class="n">' + e.parts.length + '</td></tr>');
+        if (q && !hitEl) hitParts.slice(0, 6).forEach(function (p) { zr.push('<tr data-code="' + p.code + '" tabindex="0" class="sub"><td class="num">' + p.code + '</td><td>' + esc(p.name) + '</td><td></td></tr>'); });
+      });
+      if (zr.length) rows.push('<tr class="zh"><td colspan="3">' + z + ' · ' + esc(ZONES[z].name) + '</td></tr>' + zr.join(""));
+    });
+    $("dlist").innerHTML = rows.length ? '<table class="tbl sel"><thead><tr><th>№</th><th>Деталь</th><th class="n">частей</th></tr></thead><tbody>' + rows.join("") + '</tbody></table>' +
+      (total > max ? '<p class="muted small">Показаны первые ' + max + ' из ' + total + '. Уточните поиск.</p>' : '') : '<p class="muted">Ничего не найдено.</p>';
+    $("dlist").querySelectorAll("tr[data-code]").forEach(function (tr) {
+      var go = function () { var d = detByCode[tr.dataset.code]; select(null, true); revealDet(d); selectDetail(d, true); };
+      tr.onclick = go; tr.onkeydown = function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); go(); } };
+    });
+    markDetRows();
+  }
+  function markDetRows() {
+    var c = selDet && selDet.code;
+    document.querySelectorAll("#dlist tr[data-code]").forEach(function (tr) { tr.classList.toggle("on", !!(c && (tr.dataset.code === c || (selDet.el && tr.dataset.code === selDet.el.code)))); });
+  }
+  (function () {
+    var sel = $("dzone"); ZORDER.forEach(function (z) { if (DET.els.some(function (e) { return e.zone === z && e.code; })) { var o = document.createElement("option"); o.value = z; o.textContent = z + " · " + ZONES[z].name; sel.appendChild(o); } });
+    var t = null; $("dsearch").oninput = function () { clearTimeout(t); t = setTimeout(buildDetList, 120); }; sel.onchange = buildDetList;
+    var nParts = DET.parts.filter(function (p) { return p.code; }).length;
+    $("dcount").textContent = DET.els.filter(function (e) { return e.code; }).length + " элементов, " + nParts + " частей";
+    document.querySelectorAll("[data-tab]").forEach(function (b) { b.onclick = function () {
+      document.querySelectorAll("[data-tab]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      $("pane-units").hidden = b.dataset.tab !== "units"; $("pane-details").hidden = b.dataset.tab !== "details";
+      if (b.dataset.tab === "details" && !$("dlist").firstChild) buildDetList();
+    }; });
+  })();
 
   /* ---------- labels ---------- */
   var labelItems = [];
@@ -153,13 +286,18 @@
 
   /* ---------- picking / measure / walking ---------- */
   var ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), downAt = null;
-  function pick(ev) {
+  // all = true: все попадания, включая стекло (для выбора деталей); иначе — первое непрозрачное (замер, ходьба)
+  function pick(ev, all) {
     var r = renderer.domElement.getBoundingClientRect();
     ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
-    var objs = []; scene.traverseVisible(function (o) { if (o.isMesh && !(o.material && o.material.transparent && !o.userData.unit)) objs.push(o); });
+    var objs = []; scene.traverseVisible(function (o) {
+      if (!o.isMesh || o.parent === hl) return;
+      var glass = o.material && o.material.transparent && !o.userData.unit;
+      if (!glass || (all && (o.userData.pid != null || (o.geometry && o.geometry.attributes.pid)))) objs.push(o);
+    });
     var hits = ray.intersectObjects(objs, false);
-    return hits[0] || null;
+    return all ? hits : (hits[0] || null);
   }
   var mPts = [], mLine = null, mLabel = $("mlabel");
   function measureClick(hit) {
@@ -178,10 +316,14 @@
   renderer.domElement.addEventListener("pointerdown", function (e) { downAt = [e.clientX, e.clientY, performance.now()]; });
   renderer.domElement.addEventListener("pointerup", function (e) {
     if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6 || performance.now() - downAt[2] > 450) return;
-    var hit = pick(e);
-    if (state.measure) { measureClick(hit); return; }
-    var u = hit && hit.object.userData.unit;
-    select(u || null);
+    if (state.measure) { measureClick(pick(e)); return; }
+    var hits = pick(e, true), hit = hits[0] || null;
+    // помещение за стеклом важнее стекла: при выбранном этаже клик по залу сквозь витрину открывает помещение
+    var uh = hits.filter(function (h) { return h.object.userData.unit; })[0];
+    if (uh && (uh === hit || hits.indexOf(uh) <= hits.findIndex(function (h) { return !(h.object.material && h.object.material.transparent); }) || hits.every(function (h) { return h.object.material && h.object.material.transparent; }))) { select(uh.object.userData.unit); return; }
+    var pid = pidOfHit(hit);
+    if (pid >= 0 && DET.parts[pid] && DET.parts[pid].code) { select(null, true); selectDetail(DET.parts[pid]); }
+    else select(null);
   });
   var lastTap = 0;
   function walkTo(e) {
@@ -198,7 +340,10 @@
   renderer.domElement.addEventListener("dblclick", walkTo);
   renderer.domElement.addEventListener("touchend", function (e) { var now = performance.now(); if (now - lastTap < 300 && e.changedTouches[0]) walkTo(e.changedTouches[0]); lastTap = now; });
   var keys = {};
-  window.addEventListener("keydown", function (e) { if (e.target.tagName === "INPUT") return; keys[e.key.toLowerCase()] = true; });
+  window.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && (selDet || selected)) { select(null); return; }
+    if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return; keys[e.key.toLowerCase()] = true;
+  });
   window.addEventListener("keyup", function (e) { keys[e.key.toLowerCase()] = false; });
   function stepKeys(dt) {
     var f = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0), r = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);

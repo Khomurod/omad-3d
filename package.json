@@ -1,11 +1,11 @@
 {
   "name": "omad-3d",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "description": "Интерактивная 3D-модель ТЦ OMAD (Кува), построенная кодом на three.js",
   "scripts": {
     "build": "python3 src/build.py",
-    "test": "python3 src/build.py && node tools/itest.js"
+    "test": "python3 src/build.py && node tools/itest.js && node tools/dtest.js"
   },
   "devDependencies": {
     "playwright": "1.63.0",
