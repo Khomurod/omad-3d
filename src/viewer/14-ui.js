@@ -1,6 +1,6 @@
   /* =================== UI =================== */
   var $ = function (id) { return document.getElementById(id); };
-  var state = { floor: "all", inside: false, labels: true, measure: false, signs: true, trees: true, plot: true };
+  var state = { floor: "all", inside: false, labels: true, measure: false, signs: true, trees: true, plot: true, mode: "orig", changes: false };   // mode: "orig" — оригинал, "proj" — проект
   var labelsEl = $("labels");
 
   function setFloor(f) {
@@ -175,7 +175,9 @@
     var st = STATUS[srcOf(d)] || STATUS.approx, note = noteOf(d);
     var html = '<div class="eyebrow">' + esc(z.name) + ' · № ' + d.code + '</div><h2>' + esc(d.name) + '</h2>' +
       (isEl ? '' : '<p class="muted" style="margin:0 0 6px">Часть элемента <button class="lnk mono" data-code="' + e.code + '">' + e.code + '</button> «' + esc(e.name) + '»</p>') +
+      (e.proj ? '<span class="pill s-proj">проект · ' + esc(ACT[e.proj.action] || e.proj.action) + '</span> ' : '') +
       '<span class="pill ' + st[1] + '">' + st[0] + '</span>' +
+      (e.projRemoved ? '<p class="note" style="margin:8px 0 0">В проекте убирается: ' + esc(e.projRemoved.id) + ' «' + esc(e.projRemoved.title) + '».</p>' : '') +
       '<dl class="kv"><dt>Габарит</dt><dd>' + [wdt, dep, b.y1 - b.y0].map(function (v) { return v < 0.005 ? "0" : fmt(v); }).join(" × ") + ' м</dd>' +
       '<dt></dt><dd class="muted" style="font-family:var(--f-body);font-size:11.5px">ширина × глубина × высота</dd>' +
       '<dt>Высота</dt><dd>от ' + fy(b.y0) + ' до ' + fy(b.y1) + '</dd>' +
@@ -204,10 +206,12 @@
     if (g.signs && !state.signs) $("b-signs").click();
     if (g.trees && !state.trees) $("b-trees").click();
     if (g.plot && !state.plot && !$("b-plot").hidden) $("b-plot").click();
+    if (e.proj && state.mode !== "proj") setMode("proj");                       // новое видно только в проекте
+    if (e.projRemoved && state.mode === "proj" && !state.changes) setMode("orig");   // убранное — в оригинале
   }
   // откуда смотреть на деталь: с наружной стороны её фасада, чуть сверху
   var ZDIR = { "Ф": [0, 0.35, 1], "З": [-1, 0.35, 0.15], "В": [1, 0.35, 0.15], "С": [0, 0.35, -1], "К": [0.25, 1, 0.6], "Б": [0.7, 0.45, 1],
-    "И": [0.2, 1.2, 0.5], "П": [0.2, 1.2, 0.5], "У": [0.25, 1, 0.7], "Т": [0, 0.4, 1] };
+    "И": [0.2, 1.2, 0.5], "П": [0.2, 1.2, 0.5], "У": [0.25, 1, 0.7], "Т": [0, 0.4, 1], "Н": [0.3, 0.8, 0.8] };
   function flyToDet(d) {
     var bb = d.bb, c = bb.getCenter(new THREE.Vector3()), r = Math.max(bb.getSize(new THREE.Vector3()).length(), 1.2);
     var e = d.parts ? d : d.el, z = ZDIR[e.zone] || [0, 0.5, 1], dir = new THREE.Vector3(z[0], z[1], z[2]).normalize();
@@ -218,7 +222,7 @@
   /* ---------- список деталей с поиском ---------- */
   function detMatch(d, q) { return d.code.toLowerCase().indexOf(q) === 0 || d.name.toLowerCase().indexOf(q) >= 0; }
   function buildDetList() {
-    var q = ($("dsearch").value || "").trim().toLowerCase().replace(/^([фзвскбипут])(\d)/, "$1-$2"), zf = $("dzone").value, rows = [], max = 250, total = 0;
+    var q = ($("dsearch").value || "").trim().toLowerCase().replace(/^([фзвскбипутн])(\d)/, "$1-$2"), zf = $("dzone").value, rows = [], max = 250, total = 0;
     ZORDER.forEach(function (z) {
       if (zf && zf !== z) return;
       var els = DET.els.filter(function (e) { return e.zone === z && e.code; }).sort(function (a, b) { return a.code < b.code ? -1 : 1; });
@@ -251,8 +255,9 @@
     $("dcount").textContent = DET.els.filter(function (e) { return e.code; }).length + " элементов, " + nParts + " частей";
     document.querySelectorAll("[data-tab]").forEach(function (b) { b.onclick = function () {
       document.querySelectorAll("[data-tab]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
-      $("pane-units").hidden = b.dataset.tab !== "units"; $("pane-details").hidden = b.dataset.tab !== "details";
+      ["units", "details", "changes"].forEach(function (t) { $("pane-" + t).hidden = b.dataset.tab !== t; });
       if (b.dataset.tab === "details" && !$("dlist").firstChild) buildDetList();
+      if (b.dataset.tab === "changes") buildChangeList();
     }; });
   })();
 

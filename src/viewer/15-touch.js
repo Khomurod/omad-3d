@@ -106,6 +106,7 @@
   }
   function fingerGone(e) {
     if (!tp[e.pointerId]) return;
+    if (g2 && g2.wait) twoStep();                  // последнее движение пальцев ещё не учтено — учесть до отпускания
     delete tp[e.pointerId]; tn = Object.keys(tp).length; g2 = null;   // оставшийся палец ничего не делает до отпускания
   }
   cv.addEventListener("pointerup", fingerGone);

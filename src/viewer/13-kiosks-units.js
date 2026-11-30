@@ -29,15 +29,17 @@
     inEl(atmEl, function () { tagMesh(atm, "Табличка BANKOMAT"); });
   })();
 
+  buildProject();                                  // проект (src/project.js): новое и убираемое — до сборки объектов
   flush();
 
   /* ---------------- номера деталей: зона-элемент.часть; элементы — по порядку вдоль фасада, части — в порядке постройки (снизу вверх, слева направо) ---------------- */
   var ZONES = {
     "Ф": { name: "Главный фасад", axis: "x" }, "З": { name: "Западный фасад", axis: "z" }, "В": { name: "Восточный фасад", axis: "z" },
     "С": { name: "Задний фасад", axis: "x" }, "К": { name: "Кровля и свод", axis: "x" }, "Б": { name: "Восьмигранная башня", axis: "y" },
-    "И": { name: "Интерьер", axis: "x" }, "П": { name: "Подвал", axis: "x" }, "У": { name: "Участок", axis: "z" }, "Т": { name: "Банкомат и киоски", axis: "x" }
+    "И": { name: "Интерьер", axis: "x" }, "П": { name: "Подвал", axis: "x" }, "У": { name: "Участок", axis: "z" }, "Т": { name: "Банкомат и киоски", axis: "x" },
+    "Н": { name: "Проект", axis: "x" }
   };
-  var ZORDER = ["Ф", "З", "В", "С", "К", "Б", "И", "П", "У", "Т"];
+  var ZORDER = ["Ф", "З", "В", "С", "К", "Б", "И", "П", "У", "Т", "Н"];
   var detByCode = {};
   (function numberDetails() {
     function key(bb, ax) {
@@ -58,6 +60,7 @@
     var byZone = {};
     DET.els.forEach(function (e, i) { e._i = i; if (e.parts.length) (byZone[e.zone] = byZone[e.zone] || []).push(e); });
     Object.keys(byZone).forEach(function (z) {
+      if (z === "Н") return;                       // проект нумеруется своими номерами изменений (numberProject)
       var ax = (ZONES[z] || { axis: "x" }).axis, list = byZone[z];
       list.forEach(function (e) { e._k = key(e.bb, ax); });
       list.sort(cmp);
@@ -69,6 +72,7 @@
       });
     });
   })();
+  numberProject();
 
 
   /* ---------------- units (помещения) ---------------- */
