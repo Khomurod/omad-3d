@@ -1,15 +1,26 @@
   /* ---------------- территория ---------------- */
-  function pine(x, z, y0, H) { el("У", "Эльдарская сосна", { src: "photo", note: "Место — по спутниковому снимку, высота ≈ " + String(H).replace(".", ",") + " м — по фото, условно." }, function () {   // эльдарская сосна: неровные тёмные «облака» хвои
-    nm("Ствол"); cyl("trees", "trunk", x, z, y0, y0 + H * 0.7, 0.3, 0.12, 8);
-    var n = 14; part("Хвоя (крона)");
+  // эльдарская сосна: форма — неровные тёмные «облака» хвои, построенные по высоте с фото H;
+  // size = { h, w } — размер в модели: h — от земли до макушки, w — ширина кроны (наибольшая по x или z), м.
+  // Форма сжимается к size от оси ствола; ползунки в карточке сосны (15-sizes.js) меняют те же h и w.
+  function pine(x, z, y0, H, size) {
+    var cx = x - OX, cz = z - OZ, n = 14, crown = [], bb = new THREE.Box3();
+    var trunk = new THREE.CylinderGeometry(0.12, 0.3, H * 0.7, 8); trunk.translate(cx, y0 + H * 0.35, cz);
     for (var i = 0; i < n; i++) {
       var f = i / (n - 1), y = y0 + H * (0.32 + 0.62 * f), r = (1 - f * 0.75) * H * 0.26 + 0.6;
       var a = i * 2.39996 + x, d = (1 - f) * H * 0.1 * (0.6 + 0.4 * Math.abs(Math.sin(i * 12.9898 + z)));
       var g = new THREE.IcosahedronGeometry(r, 0); g.scale(1, 0.5 + 0.15 * Math.abs(Math.sin(i * 4.1 + x)), 1);
-      g.translate(x + d * Math.cos(a) - OX, y, z + d * Math.sin(a) - OZ); put("trees", "pine", g);
+      g.translate(cx + d * Math.cos(a), y, cz + d * Math.sin(a)); g.computeBoundingBox(); bb.union(g.boundingBox); crown.push(g);
     }
-    endPart();
-  }); }
+    var h1 = bb.max.y - y0, w1 = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z);
+    var sh = size ? size.h / h1 : 1, sw = size ? size.w / w1 : 1;
+    function fit(g) { g.translate(-cx, -y0, -cz); g.scale(sw, sh, sw); g.translate(cx, y0, cz); return g; }
+    var e = el("У", "Эльдарская сосна", { src: "photo", note: "Место — по спутниковому снимку. Размер условный: по фото высота ≈ " + String(H).replace(".", ",") + " м" +
+        (size ? ", в модели сосна уменьшена по просьбе владельца (30.11.2026)." : ".") }, function () {
+      nm("Ствол"); put("trees", "trunk", fit(trunk));
+      part("Хвоя (крона)"); crown.forEach(function (g) { put("trees", "pine", fit(g)); }); endPart();
+    });
+    e.resize = { kind: "pine", ax: cx, ay: y0, az: cz, h: h1 * sh, w: w1 * sw }; e.resize.h0 = e.resize.h; e.resize.w0 = e.resize.w;
+  }
   var nShrub = 0, atmEl = null;
   function shrub(x, z, y0, H) { var g = new THREE.IcosahedronGeometry(H * 0.7, 0); g.scale(1, 0.75, 1); g.translate(x - OX, y0 + H * 0.45, z - OZ); nm("Куст " + (++nShrub)); put("trees", "shrub", g); }
   function tree(x, z, y0, H, R, info) { el("У", H > 5 ? "Дерево" : "Молодое дерево", info || { src: "photo", note: "Место и размер — по спутниковому снимку, ±1 м." }, function () {
@@ -280,7 +291,7 @@
         if (row.length) prev = row[row.length - 1].rc;
       });
     })();
-    // сосны (места — по спутнику)
-    pine(1.6, 36.6, G, 11); pine(6.3, 36.2, G, 10); pine(31.2, 37.2, G, 9.5);
+    // сосны: места — по спутнику, высота формы — по фото; размер в модели (h — высота, w — ширина кроны, м) — 30.11.2026 на 15 % меньше, по просьбе владельца
+    pine(1.6, 36.6, G, 11, { h: 9.4, w: 6.3 }); pine(6.3, 36.2, G, 10, { h: 8.5, w: 5.9 }); pine(31.2, 37.2, G, 9.5, { h: 8.1, w: 5.2 });
   })();
 
