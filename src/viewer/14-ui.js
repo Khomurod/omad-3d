@@ -257,7 +257,7 @@
     var add = function (txt, pos, cls, u) {
       var d = document.createElement(u ? "button" : "div"); d.className = "lbl " + (cls || ""); d.textContent = txt; labelsEl.appendChild(d);
       if (u) { d.type = "button"; d.onclick = function () { select(u); }; }
-      labelItems.push({ el: d, p: pos });
+      labelItems.push({ el: d, p: pos, u: u });
     };
     if (state.floor === "all") {
       add("ул. Ахмада Яссавий", new THREE.Vector3(2 - OX, LV.ground, 57.5 - OZ), "street");
@@ -342,6 +342,13 @@
     if (part && part.code && !(part.el && part.el.info.pick === false)) return { part: part };
     return null;
   }
+  function labelAt(x, y) {                         // на телефоне подписи пропускают пальцы к сцене — подпись под касанием ищем сами
+    for (var i = labelItems.length - 1; i >= 0; i--) {
+      var it = labelItems[i]; if (!it.u || it.el.style.display === "none") continue;
+      var r = it.el.getBoundingClientRect(); if (x >= r.left - 4 && x <= r.right + 4 && y >= r.top - 4 && y <= r.bottom + 4) return it.u;
+    }
+    return null;
+  }
   function applyChoice(c) {
     if (c && c.unit) { select(c.unit); return; }
     if (c && c.part) { select(null, true); selectDetail(c.part); return; }
@@ -362,7 +369,7 @@
       clearTimeout(pendTap.timer); pendTap = null; walkTo(pt); return;
     }
     if (pendTap) { clearTimeout(pendTap.timer); pendTap = null; }
-    var choice = chooseAt(pt), tap = { t: e.timeStamp, x: pt.clientX, y: pt.clientY };
+    var lu = labelAt(pt.clientX, pt.clientY), choice = lu ? { unit: lu } : chooseAt(pt), tap = { t: e.timeStamp, x: pt.clientX, y: pt.clientY };
     tap.timer = setTimeout(function fire() {
       // палец уже снова на экране сразу после касания — ждём, чем это кончится (двойное касание или жест)
       if (nTouch > 0 && downAt && downAt[2] - tap.t < 320) { tap.timer = setTimeout(fire, 120); return; }

@@ -27,6 +27,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
 [hidden]{display:none!important}
 #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .lbl{position:absolute;left:0;top:0;pointer-events:auto;font:500 12px/1.2 var(--f-body);background:var(--panel-solid);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:3px 7px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.12);font-variant-numeric:tabular-nums;cursor:pointer}
+@media (pointer:coarse){.lbl{pointer-events:none}}  /* телефон: подписи не мешают жестам пальцами, касание подписи ловит сцена */
 div.lbl{cursor:default}
 .lbl.ap{border-style:dashed;border-color:var(--approx)}
 .lbl.street{background:transparent;border:0;box-shadow:none;color:#f3f4f1;font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:11px;text-shadow:0 1px 3px rgba(0,0,0,.7)}
