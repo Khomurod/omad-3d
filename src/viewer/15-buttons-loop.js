@@ -15,8 +15,24 @@
     $("measure-out").hidden = !state.measure; mPts = []; if (mLine) { scene.remove(mLine); mLine = null; }
     $("measure-out").textContent = "Рулетка: нажмите две точки на модели.";
   };
-  $("info-close").onclick = function () { select(null); };
-  $("b-panel").onclick = function () { var p = $("panel"); var open = p.classList.toggle("open"); this.setAttribute("aria-expanded", String(open)); };
+  $("info-close").onclick = closeAll;
+  $("list-close").onclick = closeAll;
+  $("b-panel").onclick = function () { if (sheetMode() === "list") closeAll(); else openSheet("list"); };
+  // телефон: полоска сверху окна — нажать, чтобы развернуть или свернуть; потянуть вверх — развернуть, вниз — свернуть или закрыть
+  document.querySelectorAll("#panel .grab").forEach(function (g) {
+    var card = g.parentNode, y0 = null, dragged = false;
+    function reset() { y0 = null; card.style.transform = ""; card.style.transition = ""; }
+    g.addEventListener("pointerdown", function (e) { y0 = e.clientY; dragged = false; try { g.setPointerCapture(e.pointerId); } catch (err) {} card.style.transition = "none"; });
+    g.addEventListener("pointermove", function (e) { if (y0 == null) return; var dy = e.clientY - y0; if (Math.abs(dy) > 8) dragged = true; card.style.transform = dy > 0 ? "translateY(" + dy.toFixed(0) + "px)" : ""; });
+    g.addEventListener("pointerup", function (e) {
+      if (y0 == null) return; var dy = e.clientY - y0, p = $("panel"); reset();
+      if (!dragged) return;                        // простое нажатие — обработает click
+      if (dy < -30) p.classList.add("full");
+      else if (dy > 40) { if (p.classList.contains("full")) p.classList.remove("full"); else closeAll(); }
+    });
+    g.addEventListener("pointercancel", reset);
+    g.onclick = function () { if (dragged) { dragged = false; return; } $("panel").classList.toggle("full"); };
+  });
   // «Что не проверено»
   $("unverified").innerHTML = M.unverified.map(function (t) { return "<li>" + t + "</li>"; }).join("");
   $("fp").textContent = fmt(footprint, 0) + " м² в модели · " + fmt(M.footprintCadastre) + " м² по кадастру";

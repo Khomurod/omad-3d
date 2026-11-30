@@ -31,7 +31,7 @@
       for (var i = S.south.length - 1; i < SOUTH.length - 1; i++) { var a = SOUTH[i], b = SOUTH[i + 1]; if ((z - a[1]) * (z - b[1]) <= 0) return a[0] + (z - a[1]) * (b[0] - a[0]) / (b[1] - a[1]); }
       return S.eastX;
     }
-    var g = new THREE.PlaneGeometry(600, 600); g.rotateX(-Math.PI / 2); g.translate(0, LP - 0.06, 0); el("У", "Земля вокруг (фон)", { note: "Условная плоскость под моделью." }, function () { nm("Земля"); put("site", "earth", g); });
+    var g = new THREE.PlaneGeometry(600, 600); g.rotateX(-Math.PI / 2); g.translate(0, LP - 0.06, 0); el("У", "Земля вокруг (фон)", { note: "Условная плоскость под моделью.", pick: false }, function () { nm("Земля"); put("site", "earth", g); });
     // пологий скат: верх идёт линейно от yA (у x0 или z0) к yB (у x1 или z1), низ — GB
     function ramp(group, mat, x0, x1, z0, z1, yA, yB, alongX) {
       var rg = new THREE.BoxGeometry(x1 - x0, 1, z1 - z0), p = rg.attributes.position;

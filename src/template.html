@@ -24,6 +24,7 @@ html,body{height:100%}
 body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;overflow:hidden}
 #stage{position:fixed;inset:0}
 #stage canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+[hidden]{display:none!important}
 #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .lbl{position:absolute;left:0;top:0;pointer-events:auto;font:500 12px/1.2 var(--f-body);background:var(--panel-solid);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:3px 7px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.12);font-variant-numeric:tabular-nums;cursor:pointer}
 div.lbl{cursor:default}
@@ -52,6 +53,10 @@ div.lbl{cursor:default}
 #panel{right:max(16px,env(safe-area-inset-right,0px));top:calc(64px + env(safe-area-inset-top,0px));bottom:calc(76px + env(safe-area-inset-bottom,0px));width:340px;display:flex;flex-direction:column;gap:10px;pointer-events:none}
 #panel>.card{pointer-events:auto;padding:14px 16px;overflow:auto;min-height:0}
 #info{position:relative;flex:0 0 auto;max-height:55%}
+#panel>#info{display:flex;flex-direction:column;overflow:hidden}
+#info-body{overflow:auto;min-height:0;flex:1 1 auto;overscroll-behavior:contain}
+#listcard{position:relative}
+.grab,#list-close{display:none}
 #info h2{font:600 16px/1.25 var(--f-body);margin:4px 0 6px;text-wrap:balance}
 .eyebrow{font:500 10.5px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .x{position:absolute;top:8px;right:8px;min-height:30px;padding:4px 8px}
@@ -102,9 +107,19 @@ div.lbl{cursor:default}
   #b-panel{display:inline-flex}
   .dock{left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));transform:none;justify-content:space-between}
   .dock .btn{padding:6px 7px;font-size:12.5px;min-height:38px} .dock .sep{display:none}
-  #panel{left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));width:auto;top:auto;bottom:calc(128px + env(safe-area-inset-bottom,0px));max-height:52vh;display:none}
+  /* телефон: одно нижнее окно — карточка или список, у каждого своя ✕; сначала невысокое, тянется вверх */
+  #panel{left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));width:auto;top:auto;bottom:calc(128px + env(safe-area-inset-bottom,0px));display:none;gap:0}
   #panel.open{display:flex}
-  #info{max-height:none}
+  #panel[data-mode="info"] #listcard,#panel[data-mode="list"] #info{display:none}
+  #panel>.card{flex:0 1 auto;max-height:min(42vh,400px);padding-top:4px;transition:max-height .2s ease}
+  #panel.full>.card{max-height:calc(100vh - 196px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 196px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+  #listcard{display:flex;flex-direction:column;overflow:hidden}
+  #pane-units,#pane-details{overflow:auto;min-height:0;flex:1 1 auto;overscroll-behavior:contain}
+  .grab{display:block;flex:0 0 auto;height:26px;margin:-4px -16px 0;touch-action:none;cursor:grab;background:none;border:0;padding:0;width:calc(100% + 32px)}
+  .grab::before{content:"";display:block;width:42px;height:5px;border-radius:3px;background:var(--muted);opacity:.5;margin:9px auto 0}
+  .x{top:0;right:2px;min-width:44px;min-height:44px;font-size:18px;z-index:2}
+  #list-close{display:inline-flex}
+  #listcard .tabs{margin:0 44px 10px 0}
   .brand{padding:8px 12px} .brand p{display:none}
   .tools{top:calc(60px + env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));right:auto;justify-content:flex-start}
   .compass{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px));left:auto;right:max(16px,env(safe-area-inset-right,0px));width:44px;height:44px}
@@ -160,10 +175,13 @@ div.lbl{cursor:default}
 
 <aside class="ui" id="panel" aria-label="Сведения">
   <section class="card" id="info" hidden aria-live="polite">
+    <button class="grab" type="button" aria-label="Развернуть или свернуть карточку"></button>
     <button class="btn x" id="info-close" type="button" aria-label="Закрыть">✕</button>
     <div id="info-body"></div>
   </section>
   <section class="card" id="listcard">
+    <button class="grab" type="button" aria-label="Развернуть или свернуть список"></button>
+    <button class="btn x" id="list-close" type="button" aria-label="Закрыть список">✕</button>
     <div class="tabs" role="group" aria-label="Что показать в списке"><button class="btn" data-tab="units" aria-pressed="true" type="button">Помещения</button><button class="btn" data-tab="details" aria-pressed="false" type="button">Детали</button></div>
     <div id="pane-details" hidden>
       <p class="muted" id="dcount" style="font-size:12.5px"></p>
