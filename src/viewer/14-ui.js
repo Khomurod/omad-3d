@@ -38,13 +38,20 @@
     }
   }
   var fly = null;
+  function stopInertia() {                         // гасим остаток вращения после рывка: иначе он докручивает камеру в конце подлёта
+    var p = camera.position.clone(), t = controls.target.clone();
+    controls.enableDamping = false; controls.update(); controls.enableDamping = true;
+    camera.position.copy(p); controls.target.copy(t); controls.update();
+  }
   function flyTo(v, ms) {
+    stopInertia();
     fly = { p0: camera.position.clone(), t0: controls.target.clone(), p1: v.p, t1: v.t, s: performance.now(), d: matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : (ms || 900) };
   }
   function setInside(on) {
     state.inside = on;
     $("b-out").setAttribute("aria-pressed", String(!on)); $("b-in").setAttribute("aria-pressed", String(on));
     controls.maxPolarAngle = on ? Math.PI * 0.9 : Math.PI * 0.495;
+    $("walkpad").hidden = !on; keys.w = keys.s = false;   // кнопки шага видны только на сенсорных экранах (см. CSS)
     if (on) {
       if (state.floor === "b") setFloor("all");
       var v = view("inside");
@@ -84,6 +91,17 @@
       tr.onclick = go; tr.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } };
     });
   }
+  /* ---------- телефон: нижнее окно (карточка или список) ---------- */
+  var MOB = matchMedia("(max-width:820px)");
+  function sheetMode() { var p = $("panel"); return p.classList.contains("open") ? p.dataset.mode : null; }
+  function openSheet(mode) {                       // mode: "info" — карточка, "list" — список
+    if (!MOB.matches) return;
+    var p = $("panel"), was = sheetMode();
+    if (was !== mode) p.classList.remove("full");  // новое окно открывается невысоким
+    p.dataset.mode = mode; p.classList.add("open"); $("b-panel").setAttribute("aria-expanded", "true");
+  }
+  function closeSheet() { var p = $("panel"); p.classList.remove("open", "full"); $("b-panel").setAttribute("aria-expanded", "false"); }
+  function closeAll() { select(null); closeSheet(); }   // ✕, смахивание вниз, касание пустого места
   function select(u, keepDetail) {
     selected = u;
     if (!keepDetail) { selDet = null; clearHL(); markDetRows(); }
@@ -94,9 +112,9 @@
     });
     document.querySelectorAll("tr[data-u]").forEach(function (tr) { tr.classList.toggle("on", u && +tr.dataset.u === u._id); });
     var card = $("info");
-    if (!u) { card.hidden = true; return; }
+    if (!u) { card.hidden = true; if (!keepDetail && sheetMode() === "info") closeSheet(); return; }
     var st = STATUS[u.status];
-    card.hidden = false;
+    card.hidden = false; openSheet("info"); $("info-body").scrollTop = 0;
     $("info-body").innerHTML =
       '<div class="eyebrow">' + M.floors.filter(function (x) { return x.id === u.floor; })[0].name + ' · № ' + u.num + ' по кадастру</div>' +
       '<h2>' + u.name + '</h2><span class="pill ' + st[1] + '">' + st[0] + '</span>' +
@@ -169,10 +187,10 @@
     var list = e.parts;
     html += '<div class="sect"><h3>' + (isEl ? 'Части' : 'Все части элемента') + ' · ' + list.length + '</h3><div class="det-parts">' +
       list.map(function (p) { return '<button class="det-row' + (p === d ? ' on' : '') + '" type="button" data-code="' + p.code + '"><span class="mono">' + p.code + '</span> ' + esc(p.name) + '</button>'; }).join("") + '</div></div>';
-    $("info-body").innerHTML = html; $("info").hidden = false; $("info").scrollTop = 0;
-    if (matchMedia("(max-width:820px)").matches) { $("panel").classList.add("open"); $("b-panel").setAttribute("aria-expanded", "true"); }
+    $("info-body").innerHTML = html; $("info").hidden = false; $("info-body").scrollTop = 0;
+    openSheet("info");
     $("info-body").querySelectorAll("[data-code]").forEach(function (bt) { bt.onclick = function () { selectDetail(detByCode[bt.dataset.code]); }; });
-    $("det-fly").onclick = function () { revealDet(d); selectDetail(d, true); };
+    $("det-fly").onclick = function () { $("panel").classList.remove("full"); revealDet(d); selectDetail(d, true); };   // на телефоне окно сворачивается, чтобы было видно деталь
     markDetRows();
     if (fly) flyToDet(d);
   }
@@ -246,7 +264,7 @@
     var add = function (txt, pos, cls, u) {
       var d = document.createElement(u ? "button" : "div"); d.className = "lbl " + (cls || ""); d.textContent = txt; labelsEl.appendChild(d);
       if (u) { d.type = "button"; d.onclick = function () { select(u); }; }
-      labelItems.push({ el: d, p: pos });
+      labelItems.push({ el: d, p: pos, u: u });
     };
     if (state.floor === "all") {
       add("ул. Ахмада Яссавий", new THREE.Vector3(2 - OX, LV.ground, 57.5 - OZ), "street");
@@ -313,19 +331,60 @@
       $("measure-out").textContent = "Расстояние: " + fmt(mPts[0].distanceTo(mPts[1])) + " м (по прямой). Точность — как у модели.";
     } else $("measure-out").textContent = "Нажмите вторую точку.";
   }
-  renderer.domElement.addEventListener("pointerdown", function (e) { downAt = [e.clientX, e.clientY, performance.now()]; });
-  renderer.domElement.addEventListener("pointerup", function (e) {
-    if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6 || performance.now() - downAt[2] > 450) return;
-    if (state.measure) { measureClick(pick(e)); return; }
+  // касание и клик. Карточка — только от чистого одиночного касания (один палец, без сдвига);
+  // на телефоне выбор ждёт 0,3 с: если следует второе касание, это двойное касание — подлёт без карточки.
+  var touchIds = {}, nTouch = 0, multi = false, pendTap = null;
+  function touchGone(e) { if (touchIds[e.pointerId]) { delete touchIds[e.pointerId]; nTouch--; } }
+  renderer.domElement.addEventListener("pointerdown", function (e) {
+    if (e.pointerType === "touch") { if (!nTouch) multi = false; if (!touchIds[e.pointerId]) { touchIds[e.pointerId] = 1; nTouch++; } if (nTouch > 1) multi = true; }
+    downAt = [e.clientX, e.clientY, e.timeStamp];   // время события, а не обработки: на медленном телефоне кадры тормозят
+  });
+  renderer.domElement.addEventListener("pointercancel", touchGone);
+  function chooseAt(e) {                           // что под точкой: помещение, деталь или пусто (фон и небо — пусто)
     var hits = pick(e, true), hit = hits[0] || null;
     // помещение за стеклом важнее стекла: при выбранном этаже клик по залу сквозь витрину открывает помещение
     var uh = hits.filter(function (h) { return h.object.userData.unit; })[0];
-    if (uh && (uh === hit || hits.indexOf(uh) <= hits.findIndex(function (h) { return !(h.object.material && h.object.material.transparent); }) || hits.every(function (h) { return h.object.material && h.object.material.transparent; }))) { select(uh.object.userData.unit); return; }
-    var pid = pidOfHit(hit);
-    if (pid >= 0 && DET.parts[pid] && DET.parts[pid].code) { select(null, true); selectDetail(DET.parts[pid]); }
-    else select(null);
+    if (uh && (uh === hit || hits.indexOf(uh) <= hits.findIndex(function (h) { return !(h.object.material && h.object.material.transparent); }) || hits.every(function (h) { return h.object.material && h.object.material.transparent; }))) return { unit: uh.object.userData.unit };
+    var pid = pidOfHit(hit), part = pid >= 0 ? DET.parts[pid] : null;
+    if (part && part.code && !(part.el && part.el.info.pick === false)) return { part: part };
+    return null;
+  }
+  function labelAt(x, y) {                         // на телефоне подписи пропускают пальцы к сцене — подпись под касанием ищем сами
+    for (var i = labelItems.length - 1; i >= 0; i--) {
+      var it = labelItems[i]; if (!it.u || it.el.style.display === "none") continue;
+      var r = it.el.getBoundingClientRect(); if (x >= r.left - 4 && x <= r.right + 4 && y >= r.top - 4 && y <= r.bottom + 4) return it.u;
+    }
+    return null;
+  }
+  function applyChoice(c) {
+    if (c && c.unit) { select(c.unit); return; }
+    if (c && c.part) { select(null, true); selectDetail(c.part); return; }
+    closeAll();                                    // пустое место: снять выбор, на телефоне — закрыть окно
+  }
+  renderer.domElement.addEventListener("pointerup", function (e) {
+    var touch = e.pointerType === "touch", wasMulti = touch && multi;
+    if (touch) touchGone(e);
+    var follow = touch && pendTap && downAt && downAt[2] - pendTap.t < 320;   // касание сразу после касания
+    if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > (touch ? 10 : 6) || e.timeStamp - downAt[2] > 450 || wasMulti) {
+      if (follow) { clearTimeout(pendTap.timer); pendTap = null; }   // касание и следом жест — карточку не открываем
+      return;                                      // сдвиг, долгое нажатие или конец жеста двумя пальцами — не касание
+    }
+    if (state.measure) { measureClick(pick(e)); return; }
+    if (!touch) { applyChoice(chooseAt(e)); return; }
+    var pt = { clientX: e.clientX, clientY: e.clientY };
+    if (follow && Math.hypot(pt.clientX - pendTap.x, pt.clientY - pendTap.y) < 40) {
+      clearTimeout(pendTap.timer); pendTap = null; walkTo(pt); return;
+    }
+    if (pendTap) { clearTimeout(pendTap.timer); pendTap = null; }
+    var lu = labelAt(pt.clientX, pt.clientY), choice = lu ? { unit: lu } : chooseAt(pt), tap = { t: e.timeStamp, x: pt.clientX, y: pt.clientY };
+    tap.timer = setTimeout(function fire() {
+      // палец уже снова на экране сразу после касания — ждём, чем это кончится (двойное касание или жест)
+      if (nTouch > 0 && downAt && downAt[2] - tap.t < 320) { tap.timer = setTimeout(fire, 120); return; }
+      if (pendTap === tap) pendTap = null;
+      applyChoice(choice);
+    }, 300);
+    pendTap = tap;
   });
-  var lastTap = 0;
   function walkTo(e) {
     var hit = pick(e); if (!hit) return;
     var p = hit.point, dir = new THREE.Vector3().subVectors(controls.target, camera.position); dir.y = 0; if (dir.lengthSq() < 1e-6) dir.set(0, 0, -1); dir.normalize();
@@ -338,7 +397,6 @@
     }
   }
   renderer.domElement.addEventListener("dblclick", walkTo);
-  renderer.domElement.addEventListener("touchend", function (e) { var now = performance.now(); if (now - lastTap < 300 && e.changedTouches[0]) walkTo(e.changedTouches[0]); lastTap = now; });
   var keys = {};
   window.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && (selDet || selected)) { select(null); return; }
