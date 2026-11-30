@@ -34,7 +34,7 @@
     (M.bayColumns ? M.bayColumns.pts : []).forEach(function (p) { column(p[0], p[1]); });
   })();
 
-  /* ---------------- восьмигранная башня: стекло над кровлей, карниз, две арки (фото 1209–1212, 1225) ---------------- */
+  /* ---------------- восьмигранная башня: стекло над кровлей, карниз, три арки (фото 1209–1212, 1225) ---------------- */
   (function () {
     var top = LV.octagonTop, g0 = LV.octagonGlass;
     el("Б", "Венец башни", { src: "photo", note: "Белый фриз с золотым карнизом над стеклом — по фото 1209–1212." }, function () {
@@ -52,12 +52,15 @@
       });
     });
     var cx = (oct.x0 + oct.x1) / 2, cz = (oct.z0 + oct.z1) / 2, Rc = LV.octagonCrown - top;
-    el("Б", "Две арки над башней", { src: "photo", note: "Серебристые арки крест-накрест — по фото 1209, 1225." }, function () { [Math.PI / 4, -Math.PI / 4].forEach(function (ang, ai) {
-      var s = new THREE.Shape(), n = 24; s.moveTo(Rc, 0);
-      for (var i = 1; i <= n; i++) { var t = Math.PI * i / n; s.lineTo(Rc * Math.cos(t), Rc * Math.sin(t)); }
-      for (var j = n; j >= 0; j--) { var t2 = Math.PI * j / n; s.lineTo((Rc - 0.28) * Math.cos(t2), (Rc - 0.28) * Math.sin(t2)); }
-      var g = new THREE.ExtrudeGeometry(s, { depth: 0.08, bevelEnabled: false, curveSegments: 1 }); g.translate(0, 0, -0.04 + (ang > 0 ? 0.0 : 0.0));
-      g.rotateY(ang); g.translate(cx - OX, top, cz - OZ); nm("Арка " + (ai + 1)); put("roof", "silver", g);
+    // три белые арки: 6 опор через 60° на золотом карнизе, вершины сходятся над центром на +14,50 (фото 1209/1210/1212/1225)
+    var ARC = M.octagonArches, ARN = ["Арка 1 · север–юг", "Арка 2 · с северо-востока на юго-запад", "Арка 3 · с юго-востока на северо-запад"];
+    el("Б", "Три арки над башней", { src: "photo", note: "Три белые арки на шести опорах по золотому карнизу, верх +14,50 — по фото 1209, 1210, 1212, 1225; размеры — по фото, ±0,2 м." }, function () { ARC.azimuths.forEach(function (az, ai) {
+      var a = ARC.halfSpan, b = Rc, d = ARC.depth, s = new THREE.Shape(), n = 32, t, k;   // полуэллипс: снаружи a × b, внутри (a − d) × (b − d)
+      s.moveTo(a, 0);
+      for (k = 1; k <= n; k++) { t = Math.PI * k / n; s.lineTo(a * Math.cos(t), b * Math.sin(t)); }
+      for (k = n; k >= 0; k--) { t = Math.PI * k / n; s.lineTo((a - d) * Math.cos(t), (b - d) * Math.sin(t)); }
+      var g = new THREE.ExtrudeGeometry(s, { depth: ARC.width, bevelEnabled: false, curveSegments: 1 }); g.translate(0, 0, -ARC.width / 2);
+      g.rotateY(az * Math.PI / 180); g.translate(cx - OX, top, cz - OZ); nm(ARN[ai]); put("roof", "white", g);
     }); });
   })();
 
