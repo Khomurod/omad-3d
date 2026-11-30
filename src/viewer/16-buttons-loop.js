@@ -15,6 +15,15 @@
     $("measure-out").hidden = !state.measure; mPts = []; if (mLine) { scene.remove(mLine); mLine = null; }
     $("measure-out").textContent = "Рулетка: нажмите две точки на модели.";
   };
+  // «Внутри» на сенсорном экране: держите ▲ или ▼ — идти вперёд или назад; с клавиатуры — шаг 1 м
+  [["w-fwd", "w"], ["w-back", "s"]].forEach(function (b) {
+    var el = $(b[0]);
+    function go(on) { keys[b[1]] = on; el.classList.toggle("on", on); }
+    el.addEventListener("pointerdown", function (e) { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (err) {} go(true); });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (t) { el.addEventListener(t, function () { go(false); }); });
+    el.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    el.onclick = function (e) { if (e.detail === 0) { keys[b[1]] = true; stepKeys(1 / 3); keys[b[1]] = false; } };
+  });
   $("info-close").onclick = closeAll;
   $("list-close").onclick = closeAll;
   $("b-panel").onclick = function () { if (sheetMode() === "list") closeAll(); else openSheet("list"); };

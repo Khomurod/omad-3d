@@ -42,6 +42,7 @@ div.lbl{cursor:default}
 .rail .cap{font:500 10px var(--f-mono);color:var(--muted);text-align:center;letter-spacing:.08em;padding:2px 0 4px}
 .btn{font:500 13px var(--f-body);color:var(--fg);background:transparent;border:1px solid transparent;border-radius:8px;padding:8px 11px;cursor:pointer;min-height:36px;display:inline-flex;align-items:center;gap:6px;justify-content:center}
 .btn:hover{background:var(--line)}
+@media (hover:none){.btn:hover{background:transparent}}  /* на сенсорном экране «наведение» залипает после касания */
 .btn:focus-visible,.lnk:focus-visible,.lbl:focus-visible,tr[data-u]:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .btn[aria-pressed="true"]{background:var(--teal);color:var(--teal-ink)}
 .rail .btn{min-width:64px;font-variant-numeric:tabular-nums}
@@ -50,6 +51,10 @@ div.lbl{cursor:default}
 .dock{bottom:calc(14px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);display:flex;gap:2px;padding:4px;align-items:center}
 .dock .sep{width:1px;height:24px;background:var(--line);margin:0 4px}
 #layers{bottom:calc(66px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);display:flex;gap:2px;padding:4px;z-index:6;max-width:calc(100vw - 16px)}
+#walkpad{right:max(16px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));display:none;gap:4px;padding:4px}
+@media (pointer:coarse){#walkpad{display:flex}}  /* «Внутри» на сенсорном экране: держите ▲ или ▼ — идти */
+#walkpad .btn{min-width:52px;min-height:48px;font-size:18px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#walkpad .btn.on{background:var(--teal);color:var(--teal-ink)}
 .hint{bottom:calc(70px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);font-size:12px;color:var(--muted);padding:6px 12px;max-width:min(560px,calc(100vw - 32px));text-align:center}
 #panel{right:max(16px,env(safe-area-inset-right,0px));top:calc(64px + env(safe-area-inset-top,0px));bottom:calc(76px + env(safe-area-inset-bottom,0px));width:340px;display:flex;flex-direction:column;gap:10px;pointer-events:none}
 #panel>.card{pointer-events:auto;padding:14px 16px;overflow:auto;min-height:0}
@@ -104,6 +109,7 @@ div.lbl{cursor:default}
   .rail{top:auto;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:none;flex-direction:row}
   .rail .cap{display:none} .rail .btn{min-width:44px;padding:6px 8px}
   .hint{display:none}
+  #walkpad{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
   #layers{bottom:calc(128px + env(safe-area-inset-bottom,0px))} #layers .btn{padding:6px 8px;font-size:12.5px;min-height:38px}
   #b-panel{display:inline-flex}
   .dock{left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));transform:none;justify-content:space-between}
@@ -162,6 +168,10 @@ div.lbl{cursor:default}
   <button class="btn" id="b-panel" aria-expanded="false" aria-controls="panel" type="button">Список</button>
 </div>
 
+<div class="ui card" id="walkpad" hidden role="group" aria-label="Шаг внутри здания">
+  <button class="btn" id="w-fwd" type="button" aria-label="Шаг вперёд (держите, чтобы идти)" title="Вперёд">▲</button>
+  <button class="btn" id="w-back" type="button" aria-label="Шаг назад (держите, чтобы идти)" title="Назад">▼</button>
+</div>
 <div class="ui card" id="layers" hidden role="group" aria-label="Слои модели">
   <button class="btn" id="b-labels" aria-pressed="true" type="button">Подписи</button>
   <button class="btn" id="b-signs" aria-pressed="true" type="button" title="Банкомат у входа и киоски — временные объекты">Банкомат и киоски</button>

@@ -38,13 +38,20 @@
     }
   }
   var fly = null;
+  function stopInertia() {                         // гасим остаток вращения после рывка: иначе он докручивает камеру в конце подлёта
+    var p = camera.position.clone(), t = controls.target.clone();
+    controls.enableDamping = false; controls.update(); controls.enableDamping = true;
+    camera.position.copy(p); controls.target.copy(t); controls.update();
+  }
   function flyTo(v, ms) {
+    stopInertia();
     fly = { p0: camera.position.clone(), t0: controls.target.clone(), p1: v.p, t1: v.t, s: performance.now(), d: matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : (ms || 900) };
   }
   function setInside(on) {
     state.inside = on;
     $("b-out").setAttribute("aria-pressed", String(!on)); $("b-in").setAttribute("aria-pressed", String(on));
     controls.maxPolarAngle = on ? Math.PI * 0.9 : Math.PI * 0.495;
+    $("walkpad").hidden = !on; keys.w = keys.s = false;   // кнопки шага видны только на сенсорных экранах (см. CSS)
     if (on) {
       if (state.floor === "b") setFloor("all");
       var v = view("inside");
