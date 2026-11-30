@@ -9,7 +9,11 @@
   function f1(v) { return String(Math.round(v * 10) / 10).replace(".", ","); }
   function buildProject() {
     var P = window.OMAD_PROJECT || {};
-    var H = { B: B, seg: seg, cyl: cyl, slab: slab, put: put, nm: nm, part: part, endPart: endPart, M: M, LV: LV };
+    var H = { B: B, seg: seg, cyl: cyl, slab: slab, put: put, nm: nm, part: part, endPart: endPart, M: M, LV: LV, OX: OX, OZ: OZ };
+    Object.keys(P.materials || {}).forEach(function (k) {   // свои материалы проекта: { ключ: { color, roughness, …, name } }
+      if (MAT[k]) return; var o = Object.assign({ envMapIntensity: 0.55 }, P.materials[k]), name = o.name; delete o.name;   // отражения неба — как у материалов модели
+      MAT[k] = new THREE.MeshStandardMaterial(o); if (name) MATNAME[k] = name;
+    });
     PRJ = { updated: P.updated || "", list: [] };
     (P.changes || []).forEach(function (c, i) {
       var it = { id: c.id || "Н-" + String(i + 1).padStart(3, "0"), title: c.title || "Изменение без названия", note: c.note || "",

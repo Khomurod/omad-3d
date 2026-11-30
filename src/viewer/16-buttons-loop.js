@@ -88,6 +88,7 @@
   setFloor("all");
   buildChangeList(); applyProjMode(); placeModebar(); if (document.fonts) document.fonts.ready.then(placeModebar);
   try { if (/^#(проект|project)$/i.test(decodeURIComponent(location.hash || ""))) setMode("proj"); } catch (err) {}   // ссылка …#проект открывает проект
+  if ((window.OMAD_PROJECT || {}).open === "proj") setMode("proj");                 // черновик проекта открывается сразу проектом
   $("loading").hidden = true;
   requestAnimationFrame(frame);
 

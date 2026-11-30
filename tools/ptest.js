@@ -33,7 +33,7 @@ const checks = []; const ok = (name, cond, info) => checks.push({ name, ok: !!co
   const visCount = p => p.evaluate(() => { let n = 0; OMAD_VIEW.scene.traverseVisible(o => { if (o.isMesh) n++; }); return n; });
   const click = async (p, sel) => { await p.click(sel); await p.waitForTimeout(400); };
 
-  // 1. настоящий проект (src/project.js): все ссылки находятся, пустой проект ничего в сцене не меняет; ссылка #проект открывает проект
+  // 1. настоящий проект (src/project.js): все ссылки находятся; пустой проект ничего в сцене не меняет, непустой видно только в проекте; ссылка #проект открывает проект
   {
     const { p, ctx, errs } = await open(BASE, null, '#проект');
     const R = await p.evaluate(() => ({ n: (window.OMAD_PROJECT.changes || []).length, list: OMAD_VIEW.project.list().map(it => ({ id: it.id, problems: it.problems })), meshes: OMAD_VIEW.project.meshes.length }));
@@ -46,9 +46,21 @@ const checks = []; const ok = (name, cond, info) => checks.push({ name, ok: !!co
       ok('пустой проект: сцена в обоих режимах одинакова', a === c, a + ' / ' + c);
       await click(p, '.tabs [data-tab=changes]');
       ok('пустой проект: в списке «Изменения» пояснение', /Проект пока пуст/.test(await p.textContent('#clist')));
+    } else {
+      const M = await p.evaluate(() => ({ mats: Object.keys(window.OMAD_PROJECT.materials || {}), names: OMAD_VIEW.project.meshes.map(m => m.name),
+        els: OMAD_VIEW.details.els.filter(e => e.proj).map(e => ({ code: e.code, parts: e.parts.length, coded: e.parts.every(q => q.code) })) }));
+      ok('проект: у каждого изменения с постройкой есть детали с номерами', M.els.length && M.els.every(e => e.parts && e.coded), JSON.stringify(M.els));
+      ok('проект: свои материалы проекта есть в сцене', M.mats.every(k => M.names.some(n => n.split(':')[1] === k)), M.mats.filter(k => !M.names.some(n => n.split(':')[1] === k)).join(', '));
+      const vis = () => p.evaluate(() => { const n = OMAD_VIEW.project.meshes.filter(m => m.userData.pmode === 'n'); return [n.length, n.filter(m => m.visible).length]; });
+      const v1 = await vis(); await click(p, '#b-orig'); const v2 = await vis(); await click(p, '#b-proj');
+      ok('проект: новое видно в проекте и скрыто в оригинале', v1[0] > 0 && v1[1] === v1[0] && v2[1] === 0, v1 + ' / ' + v2);
     }
     ok('проект: страница без ошибок', !errs.length, errs.join(' | '));
     globalThis.BASECODES = await codes(p); await ctx.close();
+  }
+  {
+    const { p, ctx } = await open(BASE);
+    const s = await ST(p); ok('без #проект страница открывается оригиналом', s.mode === 'orig' && s.orig === 'true', s.mode); await ctx.close();
   }
 
   // 2. пример: четыре изменения — добавить, убрать, заменить и ссылка на несуществующую деталь
