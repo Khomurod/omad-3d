@@ -4,6 +4,10 @@
   $("b-reset").onclick = function () { setInside(false); setFloor("all"); flyTo(view("home")); };
   $("b-out").onclick = function () { setInside(false); };
   $("b-in").onclick = function () { setInside(true); };
+  // «Оригинал | Проект»; «Что меняется» — подсветка нового и полупрозрачное убранное (только в проекте)
+  $("b-orig").onclick = function () { setMode("orig"); };
+  $("b-proj").onclick = function () { setMode("proj"); };
+  $("b-changes").onclick = function () { setMode("proj", !state.changes); };
   $("b-labels").onclick = function () { state.labels = !state.labels; this.setAttribute("aria-pressed", String(state.labels)); buildLabels(); };
   $("b-signs").onclick = function () { state.signs = !state.signs; this.setAttribute("aria-pressed", String(state.signs)); groups.signs.visible = state.signs && state.floor === "all"; };
   $("b-trees").onclick = function () { state.trees = !state.trees; this.setAttribute("aria-pressed", String(state.trees)); groups.trees.visible = groups.site.visible && state.trees; };
@@ -61,7 +65,7 @@
     renderer.setSize(w, h, false); camera.aspect = w / h;
     var shift = w > 820 ? Math.min(180, w * 0.12) : 0;
     if (shift) camera.setViewOffset(w, h, shift, 0, w, h); else camera.clearViewOffset();
-    camera.updateProjectionMatrix();
+    camera.updateProjectionMatrix(); placeModebar();
   }
   window.addEventListener("resize", resize);
   var last = performance.now();
@@ -82,11 +86,14 @@
   resize();
   var h0 = view("home"); camera.position.copy(h0.p); controls.target.copy(h0.t);
   setFloor("all");
+  buildChangeList(); applyProjMode(); placeModebar(); if (document.fonts) document.fonts.ready.then(placeModebar);
+  try { if (/^#(проект|project)$/i.test(decodeURIComponent(location.hash || ""))) setMode("proj"); } catch (err) {}   // ссылка …#проект открывает проект
   $("loading").hidden = true;
   requestAnimationFrame(frame);
 
   // для сохранения модели в GLB (используется при сборке)
   window.OMAD_VIEW = { scene: scene, groups: groups, setFloor: setFloor, setInside: setInside, flyTo: flyTo, view: view, camera: camera, controls: controls, select: select, units: M.units, footprint: footprint,
+    setMode: setMode, project: { list: function () { return PRJ.list; }, mode: function () { return state.mode; }, changes: function () { return state.changes; }, meshes: projMeshes },
     details: { els: DET.els, parts: DET.parts, byCode: detByCode, orphans: DET.orphans, select: function (code) { var d = detByCode[code]; select(null, true); if (d) revealDet(d); selectDetail(d || null, true); return !!d; }, current: function () { return selDet; } },
     jump: function (name) { var v = view(name); camera.position.copy(v.p); controls.target.copy(v.t); fly = null; controls.update(); } };
 })();

@@ -9,17 +9,20 @@
   --bg:#e9ece9; --panel:rgba(250,249,246,.9); --panel-solid:#faf9f6; --fg:#1d2729; --muted:#5d6a6c; --line:rgba(29,39,41,.14);
   --teal:#1f6f80; --teal-ink:#ffffff; --gold:#a8822f; --doc:#1f6f80; --photo:#7a6418; --approx:#a3501f;
   --doc-bg:rgba(31,111,128,.12); --photo-bg:rgba(168,130,47,.16); --approx-bg:rgba(163,80,31,.13);
+  --proj:#0f6b62; --proj-bg:rgba(31,138,128,.16); --err:#b3261e;
   --shadow:0 6px 24px rgba(20,30,32,.14);
   --f-display:"Unbounded","Golos Text",system-ui,sans-serif; --f-body:"Golos Text",system-ui,-apple-system,"Segoe UI",sans-serif; --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#15191a; --panel:rgba(26,31,33,.9); --panel-solid:#1a1f21; --fg:#e8ecea; --muted:#9aa7a8; --line:rgba(232,236,234,.14);
   --teal:#58b3c3; --teal-ink:#0e1517; --gold:#d6b25e; --doc:#6cc2d1; --photo:#dcc06a; --approx:#e59263;
-  --doc-bg:rgba(88,179,195,.16); --photo-bg:rgba(214,178,94,.16); --approx-bg:rgba(229,146,99,.16); --shadow:0 6px 24px rgba(0,0,0,.4); color-scheme:dark }}
+  --doc-bg:rgba(88,179,195,.16); --photo-bg:rgba(214,178,94,.16); --approx-bg:rgba(229,146,99,.16); --shadow:0 6px 24px rgba(0,0,0,.4); color-scheme:dark;
+  --proj:#6fd3c6; --proj-bg:rgba(111,211,198,.16); --err:#ff8a80 }}
 :root[data-theme="dark"]{
   --bg:#15191a; --panel:rgba(26,31,33,.9); --panel-solid:#1a1f21; --fg:#e8ecea; --muted:#9aa7a8; --line:rgba(232,236,234,.14);
   --teal:#58b3c3; --teal-ink:#0e1517; --gold:#d6b25e; --doc:#6cc2d1; --photo:#dcc06a; --approx:#e59263;
-  --doc-bg:rgba(88,179,195,.16); --photo-bg:rgba(214,178,94,.16); --approx-bg:rgba(229,146,99,.16); --shadow:0 6px 24px rgba(0,0,0,.4); color-scheme:dark }
+  --doc-bg:rgba(88,179,195,.16); --photo-bg:rgba(214,178,94,.16); --approx-bg:rgba(229,146,99,.16); --shadow:0 6px 24px rgba(0,0,0,.4); color-scheme:dark;
+  --proj:#6fd3c6; --proj-bg:rgba(111,211,198,.16); --err:#ff8a80 }
 html,body{height:100%}
 body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;overflow:hidden}
 #stage{position:fixed;inset:0}
@@ -70,7 +73,7 @@ div.lbl{cursor:default}
 .kv dt{color:var(--muted)} .kv dd{margin:0;font-variant-numeric:tabular-nums;font-family:var(--f-mono);font-size:12.5px}
 .note{margin:0;color:var(--muted);line-height:1.45;font-size:13px}
 .pill{display:inline-block;font:500 10.5px var(--f-body);padding:1px 7px;border-radius:99px;vertical-align:1px;white-space:nowrap}
-.s-doc{background:var(--doc-bg);color:var(--doc)} .s-photo{background:var(--photo-bg);color:var(--photo)} .s-approx{background:var(--approx-bg);color:var(--approx)}
+.s-proj{background:var(--proj-bg);color:var(--proj)} .s-doc{background:var(--doc-bg);color:var(--doc)} .s-photo{background:var(--photo-bg);color:var(--photo)} .s-approx{background:var(--approx-bg);color:var(--approx)}
 #listcard{flex:1 1 auto}
 #listcard h3,.sect h3{font:600 13px var(--f-body);margin:0 0 8px}
 .tbl{width:100%;border-collapse:collapse;font-size:13px}
@@ -85,6 +88,12 @@ div.lbl{cursor:default}
 .sect{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .sect ul{margin:0;padding-left:18px;color:var(--muted);line-height:1.45;font-size:12.5px} .sect li{margin-bottom:4px}
 .legend{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+/* «Оригинал | Проект»: проект = оригинал + список изменений из src/project.js */
+#modebar{left:max(16px,env(safe-area-inset-left,0px));top:calc(84px + env(safe-area-inset-top,0px));display:flex;gap:2px;padding:4px;align-items:center}
+#modebar .btn small{font:500 10.5px var(--f-mono);opacity:.75}
+#b-changes[aria-pressed="true"]{background:var(--proj-bg);color:var(--proj)}
+.chg{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 4px;font:13px/1.35 var(--f-body);color:var(--fg);cursor:pointer}
+.chg:hover{background:var(--line)} .chg .mono{font-size:12px;color:var(--muted)} .chg .small{margin:0} .chg-err{color:var(--err);font-size:12px}
 #measure-out{top:calc(64px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);padding:8px 14px;font-size:13px;font-variant-numeric:tabular-nums}
 .compass{bottom:calc(14px + env(safe-area-inset-bottom,0px));left:max(16px,env(safe-area-inset-left,0px));width:52px;height:52px;border-radius:50%;display:grid;place-items:center}
 #needle{width:36px;height:36px}
@@ -121,7 +130,7 @@ div.lbl{cursor:default}
   #panel>.card{flex:0 1 auto;max-height:min(42vh,400px);padding-top:4px;transition:max-height .2s ease}
   #panel.full>.card{max-height:calc(100vh - 196px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 196px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
   #listcard{display:flex;flex-direction:column;overflow:hidden}
-  #pane-units,#pane-details{overflow:auto;min-height:0;flex:1 1 auto;overscroll-behavior:contain}
+  #pane-units,#pane-details,#pane-changes{overflow:auto;min-height:0;flex:1 1 auto;overscroll-behavior:contain}
   .grab{display:block;flex:0 0 auto;height:26px;margin:-4px -16px 0;touch-action:none;cursor:grab;background:none;border:0;padding:0;width:calc(100% + 32px)}
   .grab::before{content:"";display:block;width:42px;height:5px;border-radius:3px;background:var(--muted);opacity:.5;margin:9px auto 0}
   .x{top:0;right:2px;min-width:44px;min-height:44px;font-size:18px;z-index:2}
@@ -130,7 +139,8 @@ div.lbl{cursor:default}
   .brand{padding:8px 12px} .brand p{display:none}
   .tools{top:calc(60px + env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));right:auto;justify-content:flex-start}
   .compass{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px));left:auto;right:max(16px,env(safe-area-inset-right,0px));width:44px;height:44px}
-  #measure-out{top:calc(108px + env(safe-area-inset-top,0px));max-width:calc(100vw - 32px)}
+  #modebar{top:calc(108px + env(safe-area-inset-top,0px))} #modebar .btn{padding:6px 9px;font-size:12.5px;min-height:38px}
+  #measure-out{top:calc(160px + env(safe-area-inset-top,0px));max-width:calc(100vw - 32px)}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -157,6 +167,12 @@ div.lbl{cursor:default}
   <button class="btn" data-view="rear" type="button">Сзади</button>
   <button class="btn" data-view="top" type="button">Сверху</button>
   <button class="btn" id="b-reset" type="button">Сброс</button>
+</div>
+
+<div class="ui card" id="modebar" role="group" aria-label="Что показать: здание как есть или проект">
+  <button class="btn" id="b-orig" aria-pressed="true" type="button" title="Здание и участок как есть сейчас">Оригинал</button>
+  <button class="btn" id="b-proj" aria-pressed="false" type="button" title="Оригинал плюс запланированные изменения">Проект <small id="proj-n">0</small></button>
+  <button class="btn" id="b-changes" aria-pressed="false" type="button" hidden title="Подсветить новое и показать убранное полупрозрачным">Что меняется</button>
 </div>
 
 <div class="ui card dock" role="toolbar" aria-label="Режим">
@@ -193,7 +209,12 @@ div.lbl{cursor:default}
   <section class="card" id="listcard">
     <button class="grab" type="button" aria-label="Развернуть или свернуть список"></button>
     <button class="btn x" id="list-close" type="button" aria-label="Закрыть список">✕</button>
-    <div class="tabs" role="group" aria-label="Что показать в списке"><button class="btn" data-tab="units" aria-pressed="true" type="button">Помещения</button><button class="btn" data-tab="details" aria-pressed="false" type="button">Детали</button></div>
+    <div class="tabs" role="group" aria-label="Что показать в списке"><button class="btn" data-tab="units" aria-pressed="true" type="button">Помещения</button><button class="btn" data-tab="details" aria-pressed="false" type="button">Детали</button><button class="btn" data-tab="changes" aria-pressed="false" type="button">Изменения</button></div>
+    <div id="pane-changes" hidden>
+      <h3>Проект: что меняется</h3>
+      <p class="muted" id="ccount" style="font-size:12.5px"></p>
+      <div id="clist"></div>
+    </div>
     <div id="pane-details" hidden>
       <p class="muted" id="dcount" style="font-size:12.5px"></p>
       <div class="dfind"><input id="dsearch" type="search" placeholder="Номер или название: Ф-012, колонна" aria-label="Поиск детали по номеру или названию" autocomplete="off"><select id="dzone" aria-label="Зона"><option value="">Все зоны</option></select></div>

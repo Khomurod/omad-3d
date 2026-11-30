@@ -95,18 +95,30 @@
     m.computeBoundingSphere();
     return m;
   }
+  // проект: куски нового (только в проекте) и убираемого (только в оригинале) собираются в отдельные объекты,
+  // чтобы переключатель «Оригинал | Проект» просто показывал или прятал их; общее остаётся как было
+  var projMeshes = [];
+  function pmodeOf(g) {
+    var a = g.attributes.pid, p = a && a.count ? DET.parts[a.array[0]] : null, e = p && p.el;
+    return !e ? "" : (e.proj ? "n" : (e.projRemoved ? "r" : ""));
+  }
   function flush() {
     Object.keys(bins).forEach(function (gk) {
       Object.keys(bins[gk]).forEach(function (mk) {
-        var list = bins[gk][mk];
-        if (UVSCALE[mk]) list.forEach(function (g) { worldUV(g, UVSCALE[mk]); });
-        var mesh = new THREE.Mesh(merge(list), MAT[mk]);
-        mesh.name = gk + ":" + mk;
-        var transparent = MAT[mk].transparent;
-        mesh.castShadow = !transparent && gk !== "site" && gk !== "plot";
-        mesh.receiveShadow = !transparent;
-        if (transparent) mesh.renderOrder = ({ glass: 6, fanGlass: 6, fanArch: 6, glassVault: 5, lantern: 5 })[mk] || 2;   // фасадное стекло рисуется последним
-        groups[gk].add(mesh);
+        var all = bins[gk][mk], byMode = {};
+        all.forEach(function (g) { var k = pmodeOf(g); (byMode[k] = byMode[k] || []).push(g); });
+        ["", "r", "n"].forEach(function (pm) {
+          var list = byMode[pm]; if (!list) return;
+          if (UVSCALE[mk]) list.forEach(function (g) { worldUV(g, UVSCALE[mk]); });
+          var mesh = new THREE.Mesh(merge(list), MAT[mk]);
+          mesh.name = gk + ":" + mk + (pm ? ":" + (pm === "n" ? "проект" : "убирается") : "");
+          var transparent = MAT[mk].transparent;
+          mesh.castShadow = !transparent && gk !== "site" && gk !== "plot";
+          mesh.receiveShadow = !transparent;
+          if (transparent) mesh.renderOrder = ({ glass: 6, fanGlass: 6, fanArch: 6, glassVault: 5, lantern: 5 })[mk] || 2;   // фасадное стекло рисуется последним
+          if (pm) { mesh.userData.pmode = pm; projMeshes.push(mesh); }
+          groups[gk].add(mesh);
+        });
       });
     });
     bins = {};
