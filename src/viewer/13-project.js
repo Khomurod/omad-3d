@@ -1,7 +1,8 @@
 
   /* ---------------- проект: то, чего сейчас нет (src/project.js) ----------------
      Проект = оригинал + список изменений. Изменение добавляет новые детали (элемент зоны «Н» с номером изменения),
-     убирает детали оригинала или делает и то и другое. Убираемое ищется по названию и месту, а не по номеру:
+     убирает детали оригинала или делает и то и другое. take переносит детали оригинала в проект: в оригинале их больше нет
+     (номера оригинала после них сдвигаются, как при любой правке оригинала), в проекте они — части элемента изменения. Убираемое ищется по названию и месту, а не по номеру:
      номера оригинала сдвигаются при правках, а название и место — нет. Новое и убираемое собираются в отдельные
      объекты (см. flush), и переключатель «Оригинал | Проект» только прячет или показывает их.
      Здесь только объявления функций: buildProject() вызывается из 13-kiosks-units.js перед flush(). */
@@ -17,23 +18,30 @@
     PRJ = { updated: P.updated || "", list: [] };
     (P.changes || []).forEach(function (c, i) {
       var it = { id: c.id || "Н-" + String(i + 1).padStart(3, "0"), title: c.title || "Изменение без названия", note: c.note || "",
-        action: c.action || (c.build && c.remove ? "replace" : (c.remove ? "remove" : "add")), el: null, removed: [], problems: [] };
-      (c.remove || []).forEach(function (r) {      // что убрать: элемент оригинала по названию и месту (x, z — метры модели)
+        action: c.action || (c.take ? "move" : (c.build && c.remove ? "replace" : (c.remove ? "remove" : "add"))), el: null, removed: [], taken: [], problems: [] };
+      function findOrig(r) {                       // элемент оригинала по названию и месту (x, z — метры модели, r — допуск)
         var at = r.at || [0, 0], lim = r.r || 1.5;
-        var cand = DET.els.filter(function (e) { return !e.proj && e.name === r.name && !e.bb.isEmpty(); }).map(function (e) {
+        var cand = DET.els.filter(function (e) { return !e.proj && !e.projTaken && e.name === r.name && !e.bb.isEmpty(); }).map(function (e) {
           var cc = e.bb.getCenter(new THREE.Vector3()); return { e: e, d: Math.hypot(cc.x + OX - at[0], cc.z + OZ - at[1]) };
         }).filter(function (o) { return o.d <= lim; }).sort(function (a, b) { return a.d - b.d; });
         var where = "«" + r.name + "» у x " + f1(at[0]) + ", z " + f1(at[1]);
         if (!cand.length) it.problems.push("не найдена деталь " + where);
         else if (cand.length > 1 && cand[1].d - cand[0].d < 0.3) it.problems.push("несколько деталей " + where + ": уточните место");
         else if (cand[0].e.projRemoved) it.problems.push("деталь " + where + " уже убрана в " + cand[0].e.projRemoved.id);
-        else { cand[0].e.projRemoved = it; it.removed.push(cand[0].e); }
-      });
-      if (c.build) {                               // новые детали — один элемент зоны «Н», его номер — номер изменения
+        else return cand[0].e;
+        return null;
+      }
+      (c.remove || []).forEach(function (r) { var e = findOrig(r); if (e) { e.projRemoved = it; it.removed.push(e); } });   // убрать из проекта
+      (c.take || []).forEach(function (r) { var e = findOrig(r); if (e) { e.projTaken = it; it.taken.push(e); } });        // перенести из оригинала в проект
+      if (c.build || it.taken.length) {            // новые и перенесённые детали — один элемент зоны «Н», его номер — номер изменения
         var made = null;
-        try { el("Н", it.title, { src: c.src || "approx", note: it.note }, function () { made = dCur; dCur.proj = it; c.build(H); }); }
+        try { el("Н", it.title, { src: c.src || (it.taken[0] && it.taken[0].info.src) || "approx", note: it.note }, function () { made = dCur; dCur.proj = it; if (c.build) c.build(H); }); }
         catch (err) { it.problems.push("ошибка построения: " + err.message); }
         it.el = made;
+        if (made) it.taken.forEach(function (e, k) {   // части перенесённого переходят в элемент изменения; в оригинале элемент остаётся пустым и без номера
+          e.parts.forEach(function (p) { p.el = made; if (it.taken.length > 1) p.name = (k + 1) + ". " + p.name; made.parts.push(p); made.bb.union(p.bb); });
+          e.takenParts = e.parts; e.parts = [];
+        });
         if (made && !made.parts.length) it.problems.push("нет ни одной новой детали");
       }
       PRJ.list.push(it);
@@ -91,7 +99,7 @@
       if (r.height && r.left < m.right && r.right > m.left) top = Math.max(top, r.bottom + 6); });
     if (top) $("modebar").style.top = Math.round(top) + "px";
   }
-  var ACT = { add: "добавить", remove: "убрать", replace: "заменить" };
+  var ACT = { add: "добавить", remove: "убрать", replace: "заменить", move: "только в проекте" };
   function buildChangeList() {
     var L = PRJ.list;
     $("proj-n").textContent = L.length;
@@ -101,6 +109,7 @@
       return '<button class="chg" type="button" data-i="' + i + '"><span><span class="mono">' + esc(it.id) + '</span> ' + esc(it.title) + ' <span class="pill s-proj">' + esc(ACT[it.action] || it.action) + '</span></span>' +
         (it.note ? '<span class="muted small">' + esc(it.note) + '</span>' : '') +
         (it.removed.length ? '<span class="muted small">Убирается: ' + it.removed.map(function (e) { return e.code + ' «' + esc(e.name) + '»'; }).join(", ") + '</span>' : '') +
+        (it.taken.length ? '<span class="muted small">Перенесено из оригинала: ' + it.taken.length + ' × «' + esc(it.taken[0].name) + '»' + (it.taken.some(function (e) { return e.name !== it.taken[0].name; }) ? ' и др.' : '') + '</span>' : '') +
         it.problems.map(function (t) { return '<span class="chg-err">' + esc(t) + '</span>'; }).join("") + '</button>';
     }).join("");
     $("clist").querySelectorAll(".chg").forEach(function (b) { b.onclick = function () { showChange(PRJ.list[+b.dataset.i]); }; });

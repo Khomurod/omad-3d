@@ -104,7 +104,7 @@
   function closeAll() { select(null); closeSheet(); }   // ✕, смахивание вниз, касание пустого места
   function select(u, keepDetail) {
     selected = u;
-    if (!keepDetail) { selDet = null; clearHL(); markDetRows(); }
+    if (!keepDetail) { selDet = null; group = null; multiPick = false; clearHL(); markDetRows(); }
     unitMeshes.forEach(function (m) {
       var on = m.userData.unit === u;
       m.material.opacity = on ? (m.userData.unit.slab ? 0.25 : 0.85) : m.userData.baseOpacity;
@@ -166,7 +166,7 @@
   function srcOf(d) { var e = d.parts ? d : d.el; return (d.info && d.info.src) || (e && e.info.src) || "approx"; }
   function noteOf(d) { var e = d.parts ? d : d.el, a = d.info && d.info.note, b = e && e.info.note; return [a, b].filter(Boolean).filter(function (t, i, arr) { return arr.indexOf(t) === i; }).join(" "); }
   function selectDetail(d, fly) {
-    selDet = d || null;
+    selDet = d || null; group = null;                // одна деталь вместо группы (15-group.js)
     if (!d) { clearHL(); markDetRows(); return; }
     var isEl = !!d.parts, e = isEl ? d : d.el, z = ZONES[e.zone] || { name: e.zone, axis: "x" };
     highlight(isEl ? d.parts.map(function (p) { return p.id; }) : [d.id]);
@@ -185,7 +185,9 @@
       '<dt>Материал</dt><dd style="font-family:var(--f-body)">' + esc(Object.keys(mats).join(", ")) + '</dd>' +
       '<dt>Слой</dt><dd style="font-family:var(--f-body)">' + esc(Object.keys(grp).join(", ")) + '</dd></dl>' +
       (note ? '<p class="note">' + esc(note) + '</p>' : '') +
-      '<div class="det-act"><button class="btn" id="det-fly" type="button">Показать</button>' + (isEl ? '' : '<button class="btn" data-code="' + e.code + '" type="button">Весь элемент</button>') + '</div>' +
+      '<div class="det-act"><button class="btn" id="det-fly" type="button">Показать</button>' + (isEl ? '' : '<button class="btn" data-code="' + e.code + '" type="button">Весь элемент</button>') +
+      '<button class="btn" id="det-multi" type="button" aria-pressed="' + multiPick + '">' + (multiPick ? 'Выбираю несколько' : 'Выбрать несколько') + '</button></div>' +
+      (multiPick ? '<p class="muted small" style="margin:4px 0 0">Нажимайте другие детали: каждое нажатие добавляет деталь в группу или убирает. Нажмите кнопку ещё раз, чтобы выключить.</p>' : '') +
       (e.resize ? sizeBox(e) : '');                // сосна: ползунки размера (15-sizes.js)
     var list = e.parts;
     html += '<div class="sect"><h3>' + (isEl ? 'Части' : 'Все части элемента') + ' · ' + list.length + '</h3><div class="det-parts">' +
@@ -194,6 +196,7 @@
     openSheet("info");
     $("info-body").querySelectorAll("[data-code]").forEach(function (bt) { bt.onclick = function () { selectDetail(detByCode[bt.dataset.code]); }; });
     $("det-fly").onclick = function () { $("panel").classList.remove("full"); revealDet(d); selectDetail(d, true); };   // на телефоне окно сворачивается, чтобы было видно деталь
+    $("det-multi").onclick = function () { multiPick = !multiPick; var st = $("info-body").scrollTop; selectDetail(d); $("info-body").scrollTop = st; };   // группа на телефоне (15-group.js)
     if (e.resize) wireSize(e);
     markDetRows();
     if (fly) flyToDet(d);
@@ -241,8 +244,8 @@
     $("dlist").innerHTML = rows.length ? '<table class="tbl sel"><thead><tr><th>№</th><th>Деталь</th><th class="n">частей</th></tr></thead><tbody>' + rows.join("") + '</tbody></table>' +
       (total > max ? '<p class="muted small">Показаны первые ' + max + ' из ' + total + '. Уточните поиск.</p>' : '') : '<p class="muted">Ничего не найдено.</p>';
     $("dlist").querySelectorAll("tr[data-code]").forEach(function (tr) {
-      var go = function () { var d = detByCode[tr.dataset.code]; select(null, true); revealDet(d); selectDetail(d, true); };
-      tr.onclick = go; tr.onkeydown = function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); go(); } };
+      var go = function (ev) { var d = detByCode[tr.dataset.code]; revealDet(d); if (ev && (ev.shiftKey || ev.ctrlKey || ev.metaKey)) { groupToggle(d); return; } select(null, true); selectDetail(d, true); };
+      tr.onclick = go; tr.onkeydown = function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); go(ev); } };
     });
     markDetRows();
   }
@@ -363,7 +366,9 @@
     }
     return null;
   }
-  function applyChoice(c) {
+  function applyChoice(c, add) {                  // add — Shift/Ctrl/⌘ или «Выбрать несколько»: деталь в группу (15-group.js)
+    if (add && c && c.part) { groupToggle(c.part); return; }
+    if (add && (group || selDet) && !(c && c.unit)) return;   // пустое место при наборе группы ничего не снимает
     if (c && c.unit) { select(c.unit); return; }
     if (c && c.part) { select(null, true); selectDetail(c.part); return; }
     closeAll();                                    // пустое место: снять выбор, на телефоне — закрыть окно
@@ -377,7 +382,7 @@
       return;                                      // сдвиг, долгое нажатие или конец жеста двумя пальцами — не касание
     }
     if (state.measure) { measureClick(pick(e)); return; }
-    if (!touch) { applyChoice(chooseAt(e)); return; }
+    if (!touch) { applyChoice(chooseAt(e), e.shiftKey || e.ctrlKey || e.metaKey || multiPick); return; }
     var pt = { clientX: e.clientX, clientY: e.clientY };
     if (follow && Math.hypot(pt.clientX - pendTap.x, pt.clientY - pendTap.y) < 40) {
       clearTimeout(pendTap.timer); pendTap = null; walkTo(pt); return;
@@ -388,7 +393,7 @@
       // палец уже снова на экране сразу после касания — ждём, чем это кончится (двойное касание или жест)
       if (nTouch > 0 && downAt && downAt[2] - tap.t < 320) { tap.timer = setTimeout(fire, 120); return; }
       if (pendTap === tap) pendTap = null;
-      applyChoice(choice);
+      applyChoice(choice, multiPick);
     }, 300);
     pendTap = tap;
   });

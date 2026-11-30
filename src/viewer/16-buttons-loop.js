@@ -95,6 +95,7 @@
   // для сохранения модели в GLB (используется при сборке)
   window.OMAD_VIEW = { scene: scene, groups: groups, setFloor: setFloor, setInside: setInside, flyTo: flyTo, view: view, camera: camera, controls: controls, select: select, units: M.units, footprint: footprint,
     setMode: setMode, project: { list: function () { return PRJ.list; }, mode: function () { return state.mode; }, changes: function () { return state.changes; }, meshes: projMeshes },
-    details: { els: DET.els, parts: DET.parts, byCode: detByCode, orphans: DET.orphans, select: function (code) { var d = detByCode[code]; select(null, true); if (d) revealDet(d); selectDetail(d || null, true); return !!d; }, current: function () { return selDet; } },
+    details: { els: DET.els, parts: DET.parts, byCode: detByCode, orphans: DET.orphans,
+      group: { toggle: function (code) { groupToggle(detByCode[code]); }, items: function () { return group ? group.map(function (d) { return d.code; }) : []; }, label: function () { return group ? groupLabel(group) : ''; } }, select: function (code) { var d = detByCode[code]; select(null, true); if (d) revealDet(d); selectDetail(d || null, true); return !!d; }, current: function () { return selDet; } },
     jump: function (name) { var v = view(name); camera.position.copy(v.p); controls.target.copy(v.t); fly = null; controls.update(); } };
 })();

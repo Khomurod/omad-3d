@@ -26,9 +26,10 @@ const html = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewp
   R.v17 = await p.evaluate(() => {
     const D = OMAD_VIEW.details, M = OMAD_MODEL, S = M.site, OX = 18.6, OZ = 15.5, out = {};
     out.bollards = D.els.filter(e => /Столбик/.test(e.name)).length + D.parts.filter(q => /^Столбик/.test(q.name)).length;
-    const crates = D.els.filter(e => e.name === 'Деревянная кадка с самшитом'), arch = D.els.find(e => e.name === 'Три арки над башней');
+    const crates = D.els.filter(e => e.name === 'Деревянная кадка с самшитом').map(e => e.parts.length ? e : Object.assign({}, e, { parts: e.takenParts || [], code: (e.projTaken ? e.projTaken.id : '?') + ' (из оригинала)' })),   // перенесённые в проект — тоже на своих местах
+       arch = D.els.find(e => e.name === 'Три арки над башней');
     const want = {}, cp = crates.map(() => []), ap = [];
-    crates.forEach((e, i) => e.parts.forEach(q => { if (q.name === 'Доски и стойки') want[q.id] = i; }));
+    crates.forEach((e, i) => e.parts.forEach(q => { if (/Доски и стойки$/.test(q.name)) want[q.id] = i; }));
     if (arch) arch.parts.forEach(q => { want[q.id] = -1; });
     const v = new THREE.Vector3();
     OMAD_VIEW.scene.traverse(o => { if (!o.isMesh) return; const a = o.geometry.attributes.pid; if (!a) return; const ps = o.geometry.attributes.position; o.updateMatrixWorld(true);

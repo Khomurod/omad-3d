@@ -7,6 +7,8 @@ const NM = path.join(__dirname, '..', 'node_modules/three/');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'omad-ptest-'));
 const build = (out, proj) => { cp.execFileSync('python3', [path.join(SRC, 'build.py'), out].concat(proj ? ['--project', proj] : []), { stdio: 'pipe' }); return out; };
 const BASE = build(path.join(tmp, 'base.html')), EX = build(path.join(tmp, 'example.html'), path.join(__dirname, 'project-example.js'));
+fs.writeFileSync(path.join(tmp, 'empty-project.js'), 'window.OMAD_PROJECT = { changes: [] };');
+const EMPTY = build(path.join(tmp, 'empty.html'), path.join(tmp, 'empty-project.js'));   // оригинал без проекта — для сравнения номеров
 const wrap = f => '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>' + fs.readFileSync(f, 'utf8') + '</body></html>';
 const checks = []; const ok = (name, cond, info) => checks.push({ name, ok: !!cond, info });
 
@@ -54,9 +56,25 @@ const checks = []; const ok = (name, cond, info) => checks.push({ name, ok: !!co
       const vis = () => p.evaluate(() => { const n = OMAD_VIEW.project.meshes.filter(m => m.userData.pmode === 'n'); return [n.length, n.filter(m => m.visible).length]; });
       const v1 = await vis(); await click(p, '#b-orig'); const v2 = await vis(); await click(p, '#b-proj');
       ok('проект: новое видно в проекте и скрыто в оригинале', v1[0] > 0 && v1[1] === v1[0] && v2[1] === 0, v1 + ' / ' + v2);
+      // «только в проекте» (take): детали ушли из оригинала и стали частями изменения
+      const T = await p.evaluate(() => OMAD_VIEW.project.list().filter(it => it.taken.length).map(it => ({ id: it.id, n: it.taken.length, coded: it.taken.filter(e => e.code).length,
+        left: it.taken.filter(e => e.parts.length).length, own: it.el ? it.el.parts.length : 0, moved: it.taken.reduce((s, e) => s + (e.takenParts || []).length, 0),
+        inEl: it.taken.every(e => (e.takenParts || []).every(q => q.el === it.el && /^Н-/.test(q.code))) })));
+      if (T.length) {
+        ok('только в проекте: у перенесённых в оригинале нет номеров и частей', T.every(t => !t.coded && !t.left), JSON.stringify(T));
+        ok('только в проекте: их части — части изменения с номерами Н', T.every(t => t.inEl && t.moved > 0 && t.own >= t.moved), JSON.stringify(T));
+        globalThis.TAKEN = T.reduce((s, t) => s + t.n, 0);
+      }
     }
     ok('проект: страница без ошибок', !errs.length, errs.join(' | '));
-    globalThis.BASECODES = await codes(p); await ctx.close();
+    globalThis.REALCODES = await codes(p); await ctx.close();
+  }
+  {
+    const { p, ctx } = await open(EMPTY);
+    globalThis.BASECODES = await codes(p);
+    const nOrig = m => Object.keys(m).filter(k => /^[А-Я]-\d+$/.test(k)).length, a = nOrig(globalThis.BASECODES), b = nOrig(globalThis.REALCODES);
+    ok('оригинал с настоящим проектом: элементов меньше ровно на перенесённые в проект', a - b === (globalThis.TAKEN || 0), a + ' без проекта, ' + b + ' с проектом, перенесено ' + (globalThis.TAKEN || 0));
+    await ctx.close();
   }
   {
     const { p, ctx } = await open(BASE);
