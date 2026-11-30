@@ -185,7 +185,8 @@
       '<dt>Материал</dt><dd style="font-family:var(--f-body)">' + esc(Object.keys(mats).join(", ")) + '</dd>' +
       '<dt>Слой</dt><dd style="font-family:var(--f-body)">' + esc(Object.keys(grp).join(", ")) + '</dd></dl>' +
       (note ? '<p class="note">' + esc(note) + '</p>' : '') +
-      '<div class="det-act"><button class="btn" id="det-fly" type="button">Показать</button>' + (isEl ? '' : '<button class="btn" data-code="' + e.code + '" type="button">Весь элемент</button>') + '</div>';
+      '<div class="det-act"><button class="btn" id="det-fly" type="button">Показать</button>' + (isEl ? '' : '<button class="btn" data-code="' + e.code + '" type="button">Весь элемент</button>') + '</div>' +
+      (e.resize ? sizeBox(e) : '');                // сосна: ползунки размера (15-sizes.js)
     var list = e.parts;
     html += '<div class="sect"><h3>' + (isEl ? 'Части' : 'Все части элемента') + ' · ' + list.length + '</h3><div class="det-parts">' +
       list.map(function (p) { return '<button class="det-row' + (p === d ? ' on' : '') + '" type="button" data-code="' + p.code + '"><span class="mono">' + p.code + '</span> ' + esc(p.name) + '</button>'; }).join("") + '</div></div>';
@@ -193,6 +194,7 @@
     openSheet("info");
     $("info-body").querySelectorAll("[data-code]").forEach(function (bt) { bt.onclick = function () { selectDetail(detByCode[bt.dataset.code]); }; });
     $("det-fly").onclick = function () { $("panel").classList.remove("full"); revealDet(d); selectDetail(d, true); };   // на телефоне окно сворачивается, чтобы было видно деталь
+    if (e.resize) wireSize(e);
     markDetRows();
     if (fly) flyToDet(d);
   }
@@ -405,7 +407,7 @@
   var keys = {};
   window.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && (selDet || selected)) { select(null); return; }
-    if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return; keys[e.key.toLowerCase()] = true;
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return; keys[e.key.toLowerCase()] = true;
   });
   window.addEventListener("keyup", function (e) { keys[e.key.toLowerCase()] = false; });
   function stepKeys(dt) {
