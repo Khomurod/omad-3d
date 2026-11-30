@@ -1,6 +1,6 @@
 {
   "name": "omad-3d",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "private": true,
   "description": "Интерактивная 3D-модель ТЦ OMAD (Кува), построенная кодом на three.js",
   "scripts": {
