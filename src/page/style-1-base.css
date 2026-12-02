@@ -1,0 +1,306 @@
+/* Стили, часть 1: цвета, основа, подписи, панели, кнопки, «Слои», ходьба. */
+/* Layout: full-bleed 3D stage; floating stone-white panels: brand top-left, floor rail left,
+   view tools top-right, info/list drawer right (bottom sheet on phones). */
+:root {
+  --bg: #e9ece9;
+  --panel: rgba(250, 249, 246, 0.9);
+  --panel-solid: #faf9f6;
+  --fg: #1d2729;
+  --muted: #5d6a6c;
+  --line: rgba(29, 39, 41, 0.14);
+  --teal: #1f6f80;
+  --teal-ink: #ffffff;
+  --gold: #a8822f;
+  --doc: #1f6f80;
+  --photo: #7a6418;
+  --approx: #a3501f;
+  --doc-bg: rgba(31, 111, 128, 0.12);
+  --photo-bg: rgba(168, 130, 47, 0.16);
+  --approx-bg: rgba(163, 80, 31, 0.13);
+  --proj: #0f6b62;
+  --proj-bg: rgba(31, 138, 128, 0.16);
+  --err: #b3261e;
+  --shadow: 0 6px 24px rgba(20, 30, 32, 0.14);
+  --f-display: "Unbounded", "Golos Text", system-ui, sans-serif;
+  --f-body: "Golos Text", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15191a;
+    --panel: rgba(26, 31, 33, 0.9);
+    --panel-solid: #1a1f21;
+    --fg: #e8ecea;
+    --muted: #9aa7a8;
+    --line: rgba(232, 236, 234, 0.14);
+    --teal: #58b3c3;
+    --teal-ink: #0e1517;
+    --gold: #d6b25e;
+    --doc: #6cc2d1;
+    --photo: #dcc06a;
+    --approx: #e59263;
+    --doc-bg: rgba(88, 179, 195, 0.16);
+    --photo-bg: rgba(214, 178, 94, 0.16);
+    --approx-bg: rgba(229, 146, 99, 0.16);
+    --shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+    color-scheme: dark;
+    --proj: #6fd3c6;
+    --proj-bg: rgba(111, 211, 198, 0.16);
+    --err: #ff8a80;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #15191a;
+  --panel: rgba(26, 31, 33, 0.9);
+  --panel-solid: #1a1f21;
+  --fg: #e8ecea;
+  --muted: #9aa7a8;
+  --line: rgba(232, 236, 234, 0.14);
+  --teal: #58b3c3;
+  --teal-ink: #0e1517;
+  --gold: #d6b25e;
+  --doc: #6cc2d1;
+  --photo: #dcc06a;
+  --approx: #e59263;
+  --doc-bg: rgba(88, 179, 195, 0.16);
+  --photo-bg: rgba(214, 178, 94, 0.16);
+  --approx-bg: rgba(229, 146, 99, 0.16);
+  --shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+  color-scheme: dark;
+  --proj: #6fd3c6;
+  --proj-bg: rgba(111, 211, 198, 0.16);
+  --err: #ff8a80;
+}
+html,
+body {
+  height: 100%;
+}
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--f-body);
+  font-size: 14px;
+  overflow: hidden;
+}
+#stage {
+  position: fixed;
+  inset: 0;
+}
+#stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  outline: none;
+}
+[hidden] {
+  display: none !important;
+}
+#labels {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.lbl {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: auto;
+  font: 500 12px/1.2 var(--f-body);
+  background: var(--panel-solid);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 3px 7px;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+@media (pointer: coarse) {
+  .lbl {
+    pointer-events: none;
+  }
+} /* телефон: подписи не мешают жестам пальцами, касание подписи ловит сцена */
+div.lbl {
+  cursor: default;
+}
+.lbl.ap {
+  border-style: dashed;
+  border-color: var(--approx);
+}
+.lbl.street {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: #f3f4f1;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: 11px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+.lbl.feat {
+  font-size: 11px;
+  color: var(--muted);
+}
+.ui {
+  position: fixed;
+  z-index: 5;
+}
+.card {
+  background: var(--panel);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+.brand {
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: max(16px, env(safe-area-inset-left, 0px));
+  padding: 10px 14px;
+  max-width: min(360px, calc(100vw - 32px));
+}
+.brand h1 {
+  font: 500 17px/1.1 var(--f-display);
+  margin: 0;
+  letter-spacing: 0.01em;
+}
+.brand h1 b {
+  color: var(--gold);
+  font-weight: 500;
+}
+.brand p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.rail {
+  left: max(16px, env(safe-area-inset-left, 0px));
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+}
+.rail .cap {
+  font: 500 10px var(--f-mono);
+  color: var(--muted);
+  text-align: center;
+  letter-spacing: 0.08em;
+  padding: 2px 0 4px;
+}
+.btn {
+  font: 500 13px var(--f-body);
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 8px 11px;
+  cursor: pointer;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+}
+.btn:hover {
+  background: var(--line);
+}
+@media (hover: none) {
+  .btn:hover {
+    background: transparent;
+  }
+} /* на сенсорном экране «наведение» залипает после касания */
+.btn:focus-visible,
+.lnk:focus-visible,
+.lbl:focus-visible,
+tr[data-u]:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+.btn[aria-pressed="true"] {
+  background: var(--teal);
+  color: var(--teal-ink);
+}
+.rail .btn {
+  min-width: 64px;
+  font-variant-numeric: tabular-nums;
+}
+.rail .btn small {
+  font: 400 10px var(--f-mono);
+  opacity: 0.75;
+}
+.tools {
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: calc(100vw - 32px);
+}
+.dock {
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  align-items: center;
+}
+.dock .sep {
+  width: 1px;
+  height: 24px;
+  background: var(--line);
+  margin: 0 4px;
+}
+#layers {
+  bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  z-index: 6;
+  max-width: calc(100vw - 16px);
+}
+#walkpad {
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  display: none;
+  gap: 4px;
+  padding: 4px;
+}
+@media (pointer: coarse) {
+  #walkpad {
+    display: flex;
+  }
+} /* «Внутри» на сенсорном экране: держите ▲ или ▼ — идти */
+#walkpad .btn {
+  min-width: 52px;
+  min-height: 48px;
+  font-size: 18px;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+#walkpad .btn.on {
+  background: var(--teal);
+  color: var(--teal-ink);
+}
+.hint {
+  bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  color: var(--muted);
+  padding: 6px 12px;
+  max-width: min(560px, calc(100vw - 32px));
+  text-align: center;
+}

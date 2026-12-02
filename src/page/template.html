@@ -1,0 +1,141 @@
+<title>ТЦ OMAD в 3D</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Unbounded:wght@500&display=swap">
+<style>
+/*__STYLE__*/
+</style>
+
+<div id="stage" aria-label="3D-модель торгового центра OMAD"></div>
+<div id="labels"></div>
+<div id="loading">Строю модель здания…</div>
+
+<header class="ui card brand">
+  <h1>ТЦ <b>OMAD</b> · 3D</h1>
+  <p>Кува, ул. Ахмада Яссавий, 57А · 2 этажа и подвал · модель <span id="ver"></span></p>
+</header>
+
+<nav class="ui card rail" aria-label="Этажи">
+  <div class="cap">ЭТАЖИ</div>
+  <button class="btn" data-floor="all" aria-pressed="true" type="button">Всё</button>
+  <button class="btn" data-floor="f2" aria-pressed="false" type="button">2 <small>+4,20</small></button>
+  <button class="btn" data-floor="f1" aria-pressed="false" type="button">1 <small>±0,00</small></button>
+  <button class="btn" data-floor="b" aria-pressed="false" type="button">П <small>−2,90</small></button>
+</nav>
+
+<div class="ui card tools" role="toolbar" aria-label="Виды">
+  <button class="btn" data-view="front" type="button">Фасад</button>
+  <button class="btn" data-view="rear" type="button">Сзади</button>
+  <button class="btn" data-view="top" type="button">Сверху</button>
+  <button class="btn" id="b-reset" type="button">Сброс</button>
+</div>
+
+<div class="ui card" id="modebar" role="group" aria-label="Что показать: здание как есть или проект">
+  <button class="btn" id="b-orig" aria-pressed="true" type="button"
+      title="Здание и участок как есть сейчас">Оригинал</button>
+  <button class="btn" id="b-proj" aria-pressed="false" type="button"
+      title="Оригинал плюс запланированные изменения">Проект <small id="proj-n">0</small></button>
+  <button class="btn" id="b-changes" aria-pressed="false" type="button" hidden
+      title="Подсветить новое и показать убранное полупрозрачным">Что меняется</button>
+</div>
+
+<div class="ui card dock" role="toolbar" aria-label="Режим">
+  <button class="btn" id="b-out" aria-pressed="true" type="button">Снаружи</button>
+  <button class="btn" id="b-in" aria-pressed="false" type="button">Внутри</button>
+  <span class="sep"></span>
+  <button class="btn" id="b-layers" aria-expanded="false" aria-controls="layers" type="button">Слои</button>
+  <button class="btn" id="b-measure" aria-pressed="false" type="button">Рулетка</button>
+  <button class="btn" id="b-panel" aria-expanded="false" aria-controls="panel" type="button">Список</button>
+</div>
+
+<div class="ui card" id="walkpad" hidden role="group" aria-label="Шаг внутри здания">
+  <button class="btn" id="w-fwd" type="button" aria-label="Шаг вперёд (держите, чтобы идти)" title="Вперёд">▲</button>
+  <button class="btn" id="w-back" type="button" aria-label="Шаг назад (держите, чтобы идти)" title="Назад">▼</button>
+</div>
+<div class="ui card" id="layers" hidden role="group" aria-label="Слои модели">
+  <button class="btn" id="b-labels" aria-pressed="true" type="button">Подписи</button>
+  <button class="btn" id="b-signs" aria-pressed="true" type="button"
+      title="Банкомат у входа и киоски — временные объекты">Банкомат и киоски</button>
+  <button class="btn" id="b-trees" aria-pressed="true" type="button"
+      title="Сосны и деревья: выключите, чтобы открыть фасад">Деревья</button>
+  <button class="btn" id="b-plot" aria-pressed="true" type="button"
+      title="Граница участка: замер по спутниковому снимку, точность около 1 м">Граница</button>
+</div>
+<div class="ui card hint" id="hint">Тяните — вращать, колесо или щипок — масштаб, правая кнопка или два пальца — сдвиг.
+    Нажмите на любую деталь или помещение — откроется карточка с номером и размерами.</div>
+<div class="ui card" id="measure-out" hidden role="status" aria-live="polite"></div>
+<div class="ui card compass" aria-hidden="true">
+  <svg id="needle" viewBox="0 0 36 36"><polygon points="18,3 23,19 18,16 13,19" fill="#c2492a"/><polygon
+      points="18,33 23,19 18,22 13,19" fill="currentColor" opacity=".35"/></svg>
+</div>
+
+<aside class="ui" id="panel" aria-label="Сведения">
+  <section class="card" id="info" hidden aria-live="polite">
+    <button class="grab" type="button" aria-label="Развернуть или свернуть карточку"></button>
+    <button class="btn x" id="info-close" type="button" aria-label="Закрыть">✕</button>
+    <div id="info-body"></div>
+  </section>
+  <section class="card" id="listcard">
+    <button class="grab" type="button" aria-label="Развернуть или свернуть список"></button>
+    <button class="btn x" id="list-close" type="button" aria-label="Закрыть список">✕</button>
+    <div class="tabs" role="group" aria-label="Что показать в списке"><button class="btn" data-tab="units"
+        aria-pressed="true" type="button">Помещения</button><button class="btn" data-tab="details" aria-pressed="false"
+        type="button">Детали</button><button class="btn" data-tab="changes" aria-pressed="false"
+        type="button">Изменения</button></div>
+    <div id="pane-changes" hidden>
+      <h3>Проект: что меняется</h3>
+      <p class="muted" id="ccount" style="font-size:12.5px"></p>
+      <div id="clist"></div>
+    </div>
+    <div id="pane-details" hidden>
+      <p class="muted" id="dcount" style="font-size:12.5px"></p>
+      <div class="dfind"><input id="dsearch" type="search" placeholder="Номер или название: Ф-012, колонна"
+          aria-label="Поиск детали по номеру или названию" autocomplete="off"><select id="dzone"
+          aria-label="Зона"><option value="">Все зоны</option></select></div>
+      <div id="dlist"></div>
+    </div>
+    <div id="pane-units">
+    <h3 id="list-title">Помещения</h3>
+    <div class="legend"><span class="pill s-doc">по документам</span><span class="pill s-photo">по фото, ±1
+        м</span><span class="pill s-approx">предварительно</span></div>
+    <div id="list"></div>
+    <div class="sect">
+      <h3>Площадь застройки</h3>
+      <p class="muted mono" id="fp" style="font-size:12px"></p>
+    </div>
+    <div class="sect">
+      <h3>Что не проверено</h3>
+      <ul id="unverified"></ul>
+    </div>
+    <div class="sect">
+      <h3>Источники</h3>
+      <ul><li>Чертежи 2004 г.: план 2-го этажа, фасад, разрез, отметки высот</li><li>Кадастровое дело 2009 г.: площади
+          помещений по этажам</li><li>Фото фасадов и спутниковые снимки</li><li>Эскиз 1-го этажа, сохранённый владельцем
+          18.10.2026</li></ul>
+    </div>
+    </div>
+  </section>
+</aside>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+/*__MODEL__*/
+</script>
+<script>
+(function(){
+  if (!window.THREE || !THREE.OrbitControls) {
+    document.getElementById("loading").textContent = "Не удалось загрузить 3D-библиотеку. Обновите страницу.";
+    return;
+  }
+  try {
+/*__VIEWER__*/
+  } catch (e) {
+    document.getElementById("loading").hidden = false;
+    document.getElementById("loading").textContent = "Ошибка построения модели: " + e.message;
+    console.error(e);
+  }
+})();
+</script>
