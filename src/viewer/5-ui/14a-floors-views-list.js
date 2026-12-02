@@ -68,6 +68,10 @@
         return V(18.6, 6, 62, 18.6, 6, 20);
       case "rear":
         return V(14, 10, -34, 18, 5, 8);
+      case "west":
+        return V(-52, 10, 15.5, 12, 4, 15.5);
+      case "east":
+        return V(89, 10, 15.5, 25, 4, 15.5);
       case "b":
         return V(-6, 18, 52, 29, -2, 18);
       case "f1":
@@ -101,6 +105,9 @@
       d: matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : ms || 900
     };
   }
+  var HINT_OUT =
+    "Тяните — вращать вокруг точки под мышкой, колесо — приблизить, правая кнопка — сдвиг. " +
+    "Нажмите на деталь — карточка с номером и размерами.";
   function setInside(on) {
     state.inside = on;
     $("b-out").setAttribute("aria-pressed", String(!on));
@@ -118,10 +125,7 @@
         "полу — перейти туда. Клавиши W A S D — шаг.";
     } else {
       flyTo(view(state.floor === "all" ? "home" : state.floor));
-      $("hint").textContent =
-        "Тяните — вращать, колесо или щипок — масштаб, правая кнопка или два пальца " +
-        "— сдвиг. Нажмите на любую деталь или помещение — откроется карточка с " +
-        "номером и размерами.";
+      $("hint").textContent = HINT_OUT;
     }
   }
 

@@ -63,13 +63,25 @@
   <button class="btn" id="b-plot" aria-pressed="true" type="button"
       title="Граница участка: замер по спутниковому снимку, точность около 1 м">Граница</button>
 </div>
-<div class="ui card hint" id="hint">Тяните — вращать, колесо или щипок — масштаб, правая кнопка или два пальца — сдвиг.
-    Нажмите на любую деталь или помещение — откроется карточка с номером и размерами.</div>
+<div class="ui card hint" id="hint">Тяните — вращать вокруг точки под мышкой, колесо — приблизить, правая кнопка —
+    сдвиг. Нажмите на деталь — карточка с номером и размерами.</div>
 <div class="ui card" id="measure-out" hidden role="status" aria-live="polite"></div>
-<div class="ui card compass" aria-hidden="true">
-  <svg id="needle" viewBox="0 0 36 36"><polygon points="18,3 23,19 18,16 13,19" fill="#c2492a"/><polygon
-      points="18,33 23,19 18,22 13,19" fill="currentColor" opacity=".35"/></svg>
+<div class="ui" id="cube" role="group" aria-label="Кубик видов: нажмите сторону, чтобы посмотреть с неё">
+  <div id="cube-in">
+    <div class="cube-ring">
+      <button class="rn" data-view="rear" type="button" title="Север: вид сзади">С</button>
+      <button class="re" data-view="east" type="button" title="Восток: вид с востока">В</button>
+      <button class="rs" data-view="front" type="button" title="Юг: вид на главный фасад">Ю</button>
+      <button class="rw" data-view="west" type="button" title="Запад: вид с запада">З</button>
+    </div>
+    <button class="cf cf-s" data-view="front" type="button" title="Вид на главный фасад (с юга)">Фасад</button>
+    <button class="cf cf-n" data-view="rear" type="button" title="Вид сзади (с севера)">Сзади</button>
+    <button class="cf cf-w" data-view="west" type="button" title="Вид с запада">Запад</button>
+    <button class="cf cf-e" data-view="east" type="button" title="Вид с востока">Восток</button>
+    <button class="cf cf-t" data-view="top" type="button" title="Вид сверху">Сверху</button>
+  </div>
 </div>
+<div class="ui card" id="intro" hidden role="status" aria-live="polite"></div>
 
 <aside class="ui" id="panel" aria-label="Сведения">
   <section class="card" id="info" hidden aria-live="polite">

@@ -1,4 +1,4 @@
-  /* ---------- buttons ---------- */
+  /* ---------- кнопки, запуск и цикл отрисовки (последняя часть: закрывает общую функцию) ---------- */
   document.querySelectorAll("[data-floor]").forEach(function (b) {
     b.onclick = function () {
       setFloor(b.dataset.floor);
@@ -165,14 +165,6 @@
   $("fp").textContent = fmt(footprint, 0) + " м² в модели · " + fmt(M.footprintCadastre) + " м² по кадастру";
   $("ver").textContent = M.version;
 
-  /* ---------- compass ---------- */
-  var needle = $("needle");
-  function updateCompass() {
-    var d = new THREE.Vector3().subVectors(controls.target, camera.position);
-    var az = Math.atan2(d.x, -d.z); // 0 = смотрим на север
-    needle.style.transform = "rotate(" + ((-az * 180) / Math.PI).toFixed(1) + "deg)";
-  }
-
   /* ---------- loop ---------- */
   function resize() {
     var w = stage.clientWidth,
@@ -201,7 +193,7 @@
     controls.update();
     renderer.render(scene, camera);
     placeLabels();
-    updateCompass();
+    updateCube();
     requestAnimationFrame(frame);
   }
 
@@ -277,6 +269,12 @@
       current: function () {
         return selDet;
       }
+    },
+    // точка модели под точкой экрана (для проверок мыши): [x, y, z] сцены или null
+    pointAt: function (x, y) {
+      camera.updateMatrixWorld();
+      var h = pick({ clientX: x, clientY: y });
+      return h ? h.point.toArray() : null;
     },
     jump: function (name) {
       var v = view(name);

@@ -330,14 +330,6 @@ tr[data-code]:focus-visible,
     right: auto;
     justify-content: flex-start;
   }
-  .compass {
-    bottom: auto;
-    top: calc(12px + env(safe-area-inset-top, 0px));
-    left: auto;
-    right: max(16px, env(safe-area-inset-right, 0px));
-    width: 44px;
-    height: 44px;
-  }
   #modebar {
     top: calc(108px + env(safe-area-inset-top, 0px));
   }

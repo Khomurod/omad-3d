@@ -250,19 +250,6 @@
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
-.compass {
-  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
-  left: max(16px, env(safe-area-inset-left, 0px));
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-}
-#needle {
-  width: 36px;
-  height: 36px;
-}
 #b-panel {
   display: none;
 }
