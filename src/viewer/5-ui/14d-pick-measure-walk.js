@@ -14,7 +14,9 @@
       var glass = o.material && o.material.transparent && !o.userData.unit;
       if (!glass || (all && (o.userData.pid != null || (o.geometry && o.geometry.attributes.pid)))) objs.push(o);
     });
-    var hits = ray.intersectObjects(objs, false);
+    var hits = ray.intersectObjects(objs, false).filter(function (h) {
+      return !cutAway(h.point); // убранное разрезом не выбирается (15c-cut.js)
+    });
     return all ? hits : hits[0] || null;
   }
   var mPts = [],

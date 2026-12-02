@@ -42,17 +42,43 @@
 </div>
 
 <div class="ui card dock" role="toolbar" aria-label="Режим">
-  <button class="btn" id="b-out" aria-pressed="true" type="button">Снаружи</button>
-  <button class="btn" id="b-in" aria-pressed="false" type="button">Внутри</button>
+  <button class="btn" id="b-out" aria-pressed="true" type="button">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path
+        d="M3 20h18M5 20V9l7-5 7 5v11M10 20v-5h4v5"/></svg><span>Снаружи</span></button>
+  <button class="btn" id="b-in" aria-pressed="false" type="button">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path
+        d="M6 21V4h12v17M3 21h18M14.5 12.5v.01"/></svg><span>Внутри</span></button>
   <span class="sep"></span>
-  <button class="btn" id="b-layers" aria-expanded="false" aria-controls="layers" type="button">Слои</button>
-  <button class="btn" id="b-measure" aria-pressed="false" type="button">Рулетка</button>
-  <button class="btn" id="b-panel" aria-expanded="false" aria-controls="panel" type="button">Список</button>
+  <button class="btn" id="b-layers" aria-expanded="false" aria-controls="layers" type="button">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path
+        d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg><span>Слои</span></button>
+  <button class="btn" id="b-cut" aria-pressed="false" aria-controls="cutbar" type="button">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path
+        d="M5 7l7-4 7 4v10l-7 4-7-4zM2 12h20"/></svg><span>Разрез</span></button>
+  <button class="btn" id="b-measure" aria-pressed="false" type="button">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path
+        d="M4 17L17 4l3 3L7 20zM8 13l2 2M11 10l2 2M14 7l2 2"/></svg><span>Рулетка</span></button>
+  <button class="btn" id="b-panel" aria-expanded="false" aria-controls="panel" type="button">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path
+        d="M9 6h11M9 12h11M9 18h11M4.5 6v.01M4.5 12v.01M4.5 18v.01"/></svg><span>Список</span></button>
 </div>
 
 <div class="ui card" id="walkpad" hidden role="group" aria-label="Шаг внутри здания">
   <button class="btn" id="w-fwd" type="button" aria-label="Шаг вперёд (держите, чтобы идти)" title="Вперёд">▲</button>
   <button class="btn" id="w-back" type="button" aria-label="Шаг назад (держите, чтобы идти)" title="Назад">▼</button>
+</div>
+<div class="ui card" id="cutbar" hidden role="group" aria-label="Разрез модели">
+  <div class="seg" role="group" aria-label="Как резать">
+    <button class="btn" data-cut="top" aria-pressed="true" type="button"
+        title="Убрать всё выше: видно этаж как план">Сверху</button>
+    <button class="btn" data-cut="front" aria-pressed="false" type="button"
+        title="Убрать то, что ближе к улице: видно здание в разрезе">Спереди</button>
+    <button class="btn" data-cut="side" aria-pressed="false" type="button"
+        title="Убрать западную часть: видно здание в разрезе сбоку">Сбоку</button>
+  </div>
+  <label class="cut-row"><span id="cut-val"></span><input id="cut-range" type="range" min="0" max="1000" step="1"
+      aria-label="Где резать"></label>
+  <button class="btn" id="cut-off" type="button">Убрать разрез</button>
 </div>
 <div class="ui card" id="layers" hidden role="group" aria-label="Слои модели">
   <button class="btn" id="b-labels" aria-pressed="true" type="button">Подписи</button>

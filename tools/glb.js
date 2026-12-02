@@ -22,7 +22,7 @@ new Promise((res, rej) => {
     g.visible = true;
     const drop = [];
     g.traverse((o) => {
-      if (o.userData && o.userData.pmode === skip) drop.push(o);
+      if (o.userData && (o.userData.pmode === skip || o.userData.cap)) drop.push(o); // cap — изнанка разреза
     });
     drop.forEach((o) => o.parent.remove(o));
     g.traverse((o) => {

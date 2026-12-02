@@ -12,6 +12,7 @@
     };
   });
   $("b-reset").onclick = function () {
+    setCut(false);
     setInside(false);
     setFloor("all");
     flyTo(view("home"));
@@ -59,6 +60,7 @@
       open = el.hidden;
     el.hidden = !open;
     this.setAttribute("aria-expanded", String(open));
+    if (open) $("cutbar").hidden = true; // срез остаётся, его полоска откроется кнопкой «Разрез»
   };
   $("b-measure").onclick = function () {
     state.measure = !state.measure;
@@ -190,6 +192,7 @@
       if (k >= 1) fly = null;
     }
     stepKeys(dt);
+    if (cut.on) cutFrame();
     controls.update();
     renderer.render(scene, camera);
     placeLabels();

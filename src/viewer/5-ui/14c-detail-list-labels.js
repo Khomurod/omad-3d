@@ -193,7 +193,12 @@
         dist = d.length();
       occRay.set(camera.position, d.normalize());
       occRay.far = dist - 0.6;
-      it.hidden = occRay.intersectObjects(occObjs, false).length > 0;
+      // подпись убранного разрезом не видна; убранное разрезом подписи не закрывает (15c-cut.js)
+      it.hidden =
+        cutAway(it.p) ||
+        occRay.intersectObjects(occObjs, false).some(function (h) {
+          return !cutAway(h.point);
+        });
     });
   }
   function placeLabels() {
