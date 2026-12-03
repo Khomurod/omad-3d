@@ -106,7 +106,27 @@
       { src: "photo", note: "Отметка −0,85 — по фото; контур — по спутнику, ±1 м." },
       function () {
         nm("Плитка «зигзаг»");
-        slab("site", "paveZig", eastPoly, null, GB, ET);
+        // отверстие под приямок спуска в подвал (11-east-facade.js)
+        var EC = M.east.cellar,
+          ha = W + 0.02,
+          hb = EC.x1 + 0.15,
+          hc = EC.z0 - 0.15,
+          hd = EC.z1 + 0.15;
+        slab(
+          "site",
+          "paveZig",
+          eastPoly,
+          [
+            [
+              [ha, hc],
+              [hb, hc],
+              [hb, hd],
+              [ha, hd]
+            ]
+          ],
+          GB,
+          ET
+        );
         for (var ei = 0; ei < eb.length - 1; ei++) {
           nm("Бортик террасы, отрезок " + (ei + 1));
           seg("site", "curb", eb[ei][0], eb[ei][1], eb[ei + 1][0], eb[ei + 1][1], GB, ET + 0.02, CW, 0.06, -CW / 2);

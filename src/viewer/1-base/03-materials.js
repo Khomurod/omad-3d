@@ -83,7 +83,14 @@
     }),
     kiosk: new THREE.MeshStandardMaterial({ color: 0xe9b90c, roughness: 0.55 }),
     pvc: new THREE.MeshStandardMaterial({ color: 0xf1f1ec, roughness: 0.5 }),
-    rubble: new THREE.MeshStandardMaterial({ color: 0x2b241b, roughness: 0.95 }),
+    rubble: new THREE.MeshStandardMaterial({ color: 0x8a8378, roughness: 0.95 }), // светлый грубый камень (фото 1226)
+    brownStone: new THREE.MeshStandardMaterial({
+      color: 0x8c6a55,
+      map: texMarble,
+      roughness: 0.6,
+      envMapIntensity: 0.5
+    }),
+    redRail: new THREE.MeshStandardMaterial({ color: 0x5c1712, metalness: 0.4, roughness: 0.45 }),
     redGranite: new THREE.MeshStandardMaterial({
       color: 0x35100b,
       metalness: 0.1,
@@ -149,6 +156,7 @@
     plinth: 1.2,
     marble: 1.2,
     beige: 1.2,
+    brownStone: 1.2,
     pave: 8,
     paveRed: 4,
     paveZig: 2.4,

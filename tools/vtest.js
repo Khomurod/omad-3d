@@ -85,7 +85,8 @@ const ok = (name, cond, info) => checks.push({ name, ok: !!cond, info });
   await p.mouse.move(xy[0], xy[1]);
   await p.mouse.down();
   await p.mouse.up();
-  await p.waitForTimeout(700);
+  // прячется через 0,4 с; на медленной машине (программная графика) кадр бывает по нескольку секунд — ждём до 20 с
+  await p.waitForFunction(() => document.getElementById("intro").hidden, null, { timeout: 20000 }).catch(() => {});
   ok("подсказка исчезает после первого нажатия", !(await p.isVisible("#intro")));
   await p.keyboard.press("Escape");
 
