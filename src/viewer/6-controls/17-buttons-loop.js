@@ -171,7 +171,7 @@
       h = stage.clientHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    var shift = w > 820 ? Math.min(180, w * 0.12) : 0;
+    var shift = w > 820 && !state.clean ? Math.min(180, w * 0.12) : 0; // в «Чистом виде» правого окна нет
     if (shift) camera.setViewOffset(w, h, shift, 0, w, h);
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();

@@ -115,6 +115,7 @@
   }
   function applyChoice(c, add) {
     // add — Shift/Ctrl/⌘ или «Выбрать несколько»: деталь в группу (15-group.js)
+    if (state.clean) return; // «Чистый вид» (15e-clean.js): карточки не открываем
     if (add && c && c.part) {
       groupToggle(c.part);
       return;
@@ -149,7 +150,7 @@
       return; // сдвиг, долгое нажатие или конец жеста двумя пальцами — не касание
     }
     if (state.measure) {
-      measureClick(pick(e));
+      if (!state.clean) measureClick(pick(e));
       return;
     }
     if (!touch) {

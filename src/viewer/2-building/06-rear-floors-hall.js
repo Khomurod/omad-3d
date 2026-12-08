@@ -49,16 +49,19 @@
     nm("Плита пола");
     slab("f1", "floor", OUTLINE, null, LV.floor1 - 0.25, LV.floor1);
   });
-  var stair6 = M.units.filter(function (u) {
-    return u.floor === "f2" && u.num === "6";
-  })[0];
+  // лестницы на 2-й этаж одним маршем вдоль фасада (№ 6 и № 1): у них в перекрытии вырез
+  var stairs2 = M.units.filter(function (u) {
+    return u.floor === "f2" && u.flight;
+  });
   var hallHole = rect(gh.x0 + 0.15, gh.z0 + 0.2, gh.x1 - 0.15, gh.z1 - 0.15);
   var holes2 = [rect(av.x0, av.z0, av.x1, av.z1), hallHole];
-  if (stair6) holes2.push(stair6.poly);
+  stairs2.forEach(function (u) {
+    holes2.push(u.poly);
+  });
   el(
     "И",
     "Перекрытие 2-го этажа",
-    { src: "doc", note: "Отметка +4,20 — по разрезу 2004 г. Вырезы: атриум, стеклянный зал и лестница № 6." },
+    { src: "doc", note: "Отметка +4,20 — по разрезу 2004 г. Вырезы: атриум, стеклянный зал, лестницы № 6 и № 1." },
     function () {
       nm("Плита перекрытия");
       slab("f2", "floor", OUTLINE2, holes2, LV.floor2 - 0.3, LV.floor2);

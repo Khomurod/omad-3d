@@ -169,7 +169,7 @@
           holes2.concat(
             M.units
               .filter(function (v) {
-                return v.floor === "f2" && v.poly && v !== u && v.num !== "6";
+                return v.floor === "f2" && v.poly && v !== u && !v.flight; // лестницы уже в holes2
               })
               .map(function (v) {
                 return v.poly;

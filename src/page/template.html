@@ -38,6 +38,11 @@
       title="Снимок того, что сейчас на экране, — сразу в буфер обмена">
     <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5h3.3L8.6 6h6.8l1.8 2.5h3.3V19h-17z"/><circle
         cx="12" cy="13.4" r="3.3"/></svg><span>Фото</span></button>
+  <button class="btn" id="b-clean" type="button" aria-label="Чистый вид" aria-pressed="false"
+      title="Спрятать кнопки, окна и подписи: останется только здание (клавиша H)">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path
+        d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.8"/><path
+        d="M4.5 19.5 19.5 4.5"/></svg><span>Чистый вид</span></button>
 </div>
 
 <div class="ui card" id="modebar" role="group" aria-label="Что показать: здание как есть или проект">
@@ -119,6 +124,17 @@
 </div>
 <div class="ui card" id="intro" hidden role="status" aria-live="polite"></div>
 <div id="flash" aria-hidden="true"></div>
+<div class="ui card" id="cleanbar" hidden role="group" aria-label="Чистый вид">
+  <button class="btn" id="clean-photo" type="button" aria-label="Фото"
+      title="Снимок того, что сейчас на экране, — сразу в буфер обмена">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5h3.3L8.6 6h6.8l1.8 2.5h3.3V19h-17z"/><circle
+        cx="12" cy="13.4" r="3.3"/></svg></button>
+  <button class="btn" id="clean-x" type="button" aria-label="Вернуть кнопки и окна"
+      title="Вернуть кнопки, окна и подписи (H или Esc)">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path
+        d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12"
+        r="2.8"/></svg><span>Вернуть</span></button>
+</div>
 <div class="ui card" id="shot" hidden role="status" aria-live="polite">
   <img id="shot-img" alt="Снимок модели">
   <div class="shot-txt"><b id="shot-t"></b><span id="shot-s"></span></div>

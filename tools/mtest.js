@@ -371,6 +371,12 @@ const d3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
     [a.tgt, bS.tgt]
   );
   a = bS;
+  // короткое касание могло выбрать деталь: закрываем карточку, чтобы она не легла под следующие жесты
+  if (await p.isVisible("#info-close")) {
+    await p.tap("#info-close");
+    await frames(300);
+    a = await S();
+  }
   await T("touchStart", [[200, 400]]);
   for (let k = 1; k <= 8; k++) await T("touchMove", [[200 + k * 10, 400]]);
   await T("touchEnd", []);

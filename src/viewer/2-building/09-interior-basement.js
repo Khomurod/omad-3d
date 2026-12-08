@@ -22,23 +22,37 @@
   }
   railing(rect(av.x0, av.z0, av.x1, av.z1), "Ограждение атриума на 2-м этаже");
   railing(hallHole.slice(1).concat([hallHole[0]]), "Ограждение над стеклянным залом");
-  if (stair6)
-    el("И", "Лестница № 6 на 2-й этаж", INOTE, function () {
-      var p6 = stair6.poly,
-        x0 = p6[0][0] + 0.2,
-        x1 = p6[1][0] - 0.2,
-        z0 = p6[0][1],
-        z1 = p6[2][1],
+  // марш вдоль фасада с 1-го этажа на 2-й: № 6 вверх на восток, № 1 (у башни) — на запад; оба выходят к входу
+  stairs2.forEach(function (u) {
+    el("И", "Лестница № " + u.num + " на 2-й этаж", INOTE, function () {
+      var p = u.poly,
+        x0 = p[0][0] + 0.2,
+        x1 = p[1][0] - 0.2,
+        z0 = p[0][1],
+        z1 = p[2][1],
         n = 24,
         rise = LV.floor2 / n,
-        run = (x1 - x0) / n;
+        run = (x1 - x0) / n,
+        east = u.flight === "east";
       for (var s = 0; s < n; s++) {
+        var a = east ? x0 + s * run : x1 - (s + 1) * run - 0.03,
+          b = a + run + 0.03;
+        if (s === n - 1) {
+          // верхняя ступень доходит до края перекрытия — без щели на выходе
+          if (east) b = p[1][0];
+          else a = p[0][0];
+        }
         nm("Ступень " + (s + 1));
-        B("f2", "stair", x0 + s * run, x0 + (s + 1) * run + 0.03, s * rise, (s + 1) * rise, z0 + 0.15, z1 - 0.15);
+        B("f2", "stair", a, b, s * rise, (s + 1) * rise, z0 + 0.15, z1 - 0.15);
       }
       nm("Ограждение у лестницы");
-      B("f2", "stone", p6[0][0], p6[1][0], LV.floor2, LV.floor2 + 1.0, z0 - 0.06, z0 + 0.06);
+      B("f2", "stone", p[0][0], p[1][0], LV.floor2, LV.floor2 + 1.0, z0 - 0.06, z0 + 0.06);
+      // над нижним концом марша на 2-м этаже — тоже ограждение, чтобы не шагнуть в проём
+      var xe = east ? p[0][0] : p[1][0];
+      nm("Ограждение у нижнего конца");
+      B("f2", "stone", xe - 0.06, xe + 0.06, LV.floor2, LV.floor2 + 1.0, z0, z1);
     });
+  });
   M.units.forEach(function (u) {
     if (u.floor === "f2" && u.status === "doc" && u.poly && u.kind === "service")
       el(

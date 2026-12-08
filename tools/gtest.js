@@ -224,7 +224,10 @@ const ok = (name, cond, info) => checks.push({ name, ok: !!cond, info });
   });
   await p.waitForTimeout(300);
   await p.fill("#dsearch", R.el + ".");
-  await p.waitForTimeout(500); // по «В-012.» список показывает части элемента
+  // по «В-012.» список показывает части элемента (поиск срабатывает с задержкой; кадры здесь медленные)
+  await p
+    .waitForFunction((c) => document.querySelector('#dlist tr[data-code^="' + c + '."]'), R.el, { timeout: 20000 })
+    .catch(() => {});
   const rows = await p.$$eval("#dlist tr[data-code]", (t) => t.map((x) => x.dataset.code));
   const two = rows.filter((c) => c.startsWith(R.el + ".")).slice(0, 2);
   await p.click('#dlist tr[data-code="' + two[0] + '"]');

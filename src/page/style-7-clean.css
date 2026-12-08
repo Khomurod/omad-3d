@@ -1,0 +1,103 @@
+/* Стили, часть 7: «Чистый вид» (5-ui/15e-clean.js) — всё, кроме здания, плавно уходит и возвращается. */
+
+/* кнопка с перечёркнутым глазом в верхней полосе */
+#b-clean .ic {
+  width: 17px;
+  height: 17px;
+}
+@media (max-width: 820px) {
+  #b-clean span {
+    display: none; /* на телефоне — только значок, как у «Фото» */
+  }
+  #b-clean .ic {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+/* плавность — только на время включения и выключения, чтобы не трогать свои переходы панелей */
+body.clean-fade .ui,
+body.clean-fade #labels {
+  transition: opacity 0.25s ease !important;
+}
+body.clean .ui:not(#cleanbar):not(#shot),
+body.clean #labels {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+/* когда всё ушло — совсем убираем, чтобы Tab не попадал в невидимые кнопки */
+body.clean-done .ui:not(#cleanbar):not(#shot),
+body.clean-done #labels {
+  visibility: hidden !important;
+}
+
+/* глаз «Вернуть» и «Фото» в углу: бледные, без движения мыши гаснут совсем */
+#cleanbar {
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  opacity: 0.9;
+  transition: opacity 0.5s ease;
+}
+#cleanbar[hidden] {
+  display: none;
+}
+#cleanbar.sleep {
+  opacity: 0;
+}
+#cleanbar:hover,
+#cleanbar:focus-within {
+  opacity: 0.9;
+}
+#cleanbar .ic {
+  width: 18px;
+  height: 18px;
+}
+@media (pointer: coarse) {
+  #cleanbar.sleep {
+    opacity: 0.55; /* на телефоне мыши нет: глаз виден всегда, только бледнее */
+  }
+}
+@media (max-width: 820px) {
+  #cleanbar span {
+    display: none;
+  }
+  #cleanbar .btn {
+    min-width: 44px;
+    min-height: 44px; /* под палец */
+  }
+  #cleanbar .ic {
+    width: 21px;
+    height: 21px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.clean-fade .ui,
+  body.clean-fade #labels,
+  #cleanbar {
+    transition: none !important;
+  }
+}
+
+/* узкий телефон: кнопки видов плотнее, чтобы и «Фото», и глаз остались в одном ряду */
+@media (max-width: 420px) {
+  .tools {
+    gap: 0;
+  }
+  .tools .btn {
+    padding: 8px 6px;
+  }
+  #b-photo,
+  #b-clean {
+    min-width: 44px;
+    padding: 8px 0;
+  }
+}
+@media (max-width: 340px) {
+  .tools .btn {
+    padding: 8px 3px;
+    font-size: 12px;
+  }
+}
