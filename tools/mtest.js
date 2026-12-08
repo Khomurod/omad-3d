@@ -415,13 +415,21 @@ const d3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
   await T("touchStart", [[bb.x + bb.width / 2, bb.y + bb.height / 2]]);
   await p.waitForTimeout(4000);
   await T("touchEnd", []);
-  await p.waitForTimeout(1500);
   const w1 = (await S()).cam;
-  await p.waitForTimeout(2000);
-  const w2 = (await S()).cam;
+  // отпустили — шаг плавно затихает (с 1.17); кадры здесь редкие, поэтому ждём, пока камера встанет
+  let w2 = w1,
+    w3 = null;
+  for (let i = 0; i < 25 && !(w3 && d3(w2, w3) < 1e-4); i++) {
+    await p.waitForTimeout(1000);
+    w3 = w2;
+    w2 = (await S()).cam;
+  }
   ok(
-    "держите ▲ — идём вперёд по горизонтали, отпустили — стоим",
-    Math.hypot(w1[0] - w0[0], w1[2] - w0[2]) > 0.1 && Math.abs(w1[1] - w0[1]) < 1e-3 && d3(w1, w2) < 1e-3,
+    "держите ▲ — идём вперёд по горизонтали, отпустили — плавно встаём",
+    Math.hypot(w1[0] - w0[0], w1[2] - w0[2]) > 0.1 &&
+      Math.abs(w1[1] - w0[1]) < 1e-3 &&
+      d3(w1, w2) < 0.3 &&
+      d3(w2, w3) < 1e-4,
     [w0, w1, w2]
   );
   await p.tap("#b-out");

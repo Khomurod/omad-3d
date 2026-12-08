@@ -106,23 +106,23 @@
     };
   }
   var HINT_OUT =
-    "Тяните — вращать вокруг точки под мышкой, колесо — приблизить, правая кнопка — сдвиг. " +
-    "Нажмите на деталь — карточка с номером и размерами.";
+    "Тяните — вращать, колесо — приблизить, правая кнопка — сдвиг. Стрелки — лететь и поворачивать, " +
+    "Shift + ← → — вбок, Q и E — ниже и выше. Нажмите на деталь — карточка с номером.";
   function setInside(on) {
     state.inside = on;
     $("b-out").setAttribute("aria-pressed", String(!on));
     $("b-in").setAttribute("aria-pressed", String(on));
     controls.maxPolarAngle = on ? Math.PI * 0.9 : Math.PI * 0.495;
     $("walkpad").hidden = !on;
-    keys.w = keys.s = false; // кнопки шага видны только на сенсорных экранах (см. CSS)
+    walkStop(); // кнопки шага видны только на сенсорных экранах (см. CSS)
     if (on) {
       if (state.floor === "b") setFloor("all");
       var v = view("inside");
       if (state.floor === "f2") v = V(25, LV.floor2 + 1.65, 25, 17.6, LV.floor2 + 1.2, 16);
       flyTo(v, 1200);
       $("hint").textContent =
-        "Внутри: тяните, чтобы осмотреться. Двойной клик или двойное касание по " +
-        "полу — перейти туда. Клавиши W A S D — шаг.";
+        "Внутри: ↑ ↓ — идти, ← → — повернуться, Shift + ← → — шаг вбок, Shift + ↑ — бегом. " +
+        "Тяните мышью — осмотреться, двойной клик по полу — перейти туда.";
     } else {
       flyTo(view(state.floor === "all" ? "home" : state.floor));
       $("hint").textContent = HINT_OUT;

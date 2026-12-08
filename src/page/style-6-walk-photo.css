@@ -1,0 +1,169 @@
+/* Стили, часть 6: кнопки ходьбы на телефоне (▲ ▼ ◀ ▶), кнопка «Фото», вспышка и карточка снимка. */
+
+/* ---------- ходьба на сенсорном экране: крестик из четырёх кнопок ---------- */
+@media (pointer: coarse) {
+  #walkpad {
+    display: grid;
+    grid-template-columns: repeat(3, 52px);
+    grid-template-areas:
+      ". f ."
+      "l b r";
+  }
+}
+#w-fwd {
+  grid-area: f;
+}
+#w-left {
+  grid-area: l;
+}
+#w-back {
+  grid-area: b;
+}
+#w-right {
+  grid-area: r;
+}
+#walkpad .btn {
+  min-width: 0;
+}
+@media (max-width: 820px) {
+  #walkpad {
+    bottom: calc(136px + env(safe-area-inset-bottom, 0px)); /* над кнопками этажей */
+  }
+  #b-photo span {
+    display: none; /* на телефоне — только значок, чтобы кнопки видов остались в один ряд */
+  }
+  #b-photo .ic {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+/* подсказка внизу стала длиннее (клавиши): уже, чтобы не заходить под правую панель */
+.hint {
+  max-width: min(480px, calc(100vw - 32px));
+}
+
+/* ---------- кнопка «Фото» и вспышка ---------- */
+#b-photo .ic {
+  width: 17px;
+  height: 17px;
+}
+#flash {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  background: #fff;
+  opacity: 0;
+}
+#flash.on {
+  animation: shot-flash 0.45s ease-out;
+}
+@keyframes shot-flash {
+  from {
+    opacity: 0.75;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* ---------- карточка снимка: сверху по центру, сама прячется через 6 с ---------- */
+#shot {
+  box-sizing: border-box;
+  top: calc(64px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 44px 8px 8px;
+  max-width: calc(100vw - 32px);
+  background: var(--panel-solid);
+  animation: shot-in 0.25s ease-out;
+}
+#shot-img {
+  display: block;
+  width: 132px;
+  height: auto;
+  max-height: 96px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+}
+#shot.fail #shot-img {
+  width: 260px;
+  max-height: 180px;
+}
+.shot-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.shot-txt b {
+  font-weight: 600;
+}
+.shot-txt span {
+  color: var(--muted);
+}
+#shot.fail .shot-txt b {
+  color: var(--err);
+}
+#shot-x {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-height: 32px;
+  padding: 4px 9px;
+}
+@keyframes shot-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+}
+@media (max-width: 820px) {
+  #shot {
+    top: calc(160px + env(safe-area-inset-top, 0px));
+    width: calc(100vw - 32px);
+  }
+  #shot-img {
+    width: 104px;
+  }
+  #shot.fail {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  #shot.fail #shot-img {
+    width: 100%;
+    max-height: 40vh;
+  }
+  #shot-x {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* ---------- подсказка при первом открытии: клавиша «вверх» мигает ---------- */
+.a-key {
+  animation: a-key 1.4s ease-in-out infinite;
+}
+@keyframes a-key {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #flash.on,
+  #shot,
+  .a-key {
+    animation: none !important;
+  }
+}

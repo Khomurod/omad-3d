@@ -73,10 +73,12 @@
     }
     $("measure-out").textContent = "Рулетка: нажмите две точки на модели.";
   };
-  // «Внутри» на сенсорном экране: держите ▲ или ▼ — идти вперёд или назад; с клавиатуры — шаг 1 м
+  // «Внутри» на сенсорном экране: держите ▲ ▼ — идти, ◀ ▶ — поворачиваться; с клавиатуры — шаг 1 м или 15°
   [
-    ["w-fwd", "w"],
-    ["w-back", "s"]
+    ["w-fwd", "w", 1, 0],
+    ["w-back", "s", -1, 0],
+    ["w-left", "arrowleft", 0, -1],
+    ["w-right", "arrowright", 0, 1]
   ].forEach(function (b) {
     var el = $(b[0]);
     function go(on) {
@@ -99,11 +101,7 @@
       e.preventDefault();
     });
     el.onclick = function (e) {
-      if (e.detail === 0) {
-        keys[b[1]] = true;
-        stepKeys(1 / 3);
-        keys[b[1]] = false;
-      }
+      if (e.detail === 0) walkNudge(b[2], b[3]);
     };
   });
   $("info-close").onclick = closeAll;
@@ -230,6 +228,7 @@
     units: M.units,
     footprint: footprint,
     setMode: setMode,
+    walk: { keys: keys, step: stepKeys, nudge: walkNudge, stop: walkStop, floorUnder: floorUnder, ready: colReady },
     project: {
       list: function () {
         return PRJ.list;

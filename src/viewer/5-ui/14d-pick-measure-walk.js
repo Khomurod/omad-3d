@@ -198,28 +198,7 @@
     }
   }
   renderer.domElement.addEventListener("dblclick", walkTo);
-  var keys = {};
+  // Esc снимает выбор; ходьба клавишами — в 6-controls/16e-walk-keys.js
   window.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && (selDet || selected)) {
-      select(null);
-      return;
-    }
-    if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
-    keys[e.key.toLowerCase()] = true;
+    if (e.key === "Escape" && (selDet || selected)) select(null);
   });
-  window.addEventListener("keyup", function (e) {
-    keys[e.key.toLowerCase()] = false;
-  });
-  function stepKeys(dt) {
-    var f = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0),
-      r = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
-    if (!f && !r) return;
-    var dir = new THREE.Vector3().subVectors(controls.target, camera.position);
-    dir.y = 0;
-    dir.normalize();
-    var right = new THREE.Vector3(-dir.z, 0, dir.x),
-      sp = (state.inside ? 3 : 12) * dt;
-    var mv = dir.multiplyScalar(f * sp).add(right.multiplyScalar(r * sp));
-    camera.position.add(mv);
-    controls.target.add(mv);
-  }

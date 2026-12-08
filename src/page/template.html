@@ -1,4 +1,8 @@
 <title>ТЦ OMAD в 3D</title>
+<meta name="claude:search" content="Интерактивная 3D-модель двухэтажного торгового центра с подвалом и участком.
+    Модель можно вращать, смотреть по этажам, ходить внутри стрелками клавиатуры, резать разрезом, мерить рулеткой
+    и делать снимок вида в буфер обмена. Каждая деталь кликабельна и имеет номер; есть переключатель «Оригинал |
+    Проект». Похоже на цифровой двойник здания или архитектурный просмотрщик.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -30,6 +34,10 @@
   <button class="btn" data-view="rear" type="button">Сзади</button>
   <button class="btn" data-view="top" type="button">Сверху</button>
   <button class="btn" id="b-reset" type="button">Сброс</button>
+  <button class="btn" id="b-photo" type="button" aria-label="Фото"
+      title="Снимок того, что сейчас на экране, — сразу в буфер обмена">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5h3.3L8.6 6h6.8l1.8 2.5h3.3V19h-17z"/><circle
+        cx="12" cy="13.4" r="3.3"/></svg><span>Фото</span></button>
 </div>
 
 <div class="ui card" id="modebar" role="group" aria-label="Что показать: здание как есть или проект">
@@ -63,9 +71,11 @@
         d="M9 6h11M9 12h11M9 18h11M4.5 6v.01M4.5 12v.01M4.5 18v.01"/></svg><span>Список</span></button>
 </div>
 
-<div class="ui card" id="walkpad" hidden role="group" aria-label="Шаг внутри здания">
-  <button class="btn" id="w-fwd" type="button" aria-label="Шаг вперёд (держите, чтобы идти)" title="Вперёд">▲</button>
-  <button class="btn" id="w-back" type="button" aria-label="Шаг назад (держите, чтобы идти)" title="Назад">▼</button>
+<div class="ui card" id="walkpad" hidden role="group" aria-label="Ходьба внутри здания">
+  <button class="btn" id="w-fwd" type="button" aria-label="Вперёд (держите, чтобы идти)" title="Вперёд">▲</button>
+  <button class="btn" id="w-left" type="button" aria-label="Повернуться влево (держите)" title="Влево">◀</button>
+  <button class="btn" id="w-back" type="button" aria-label="Назад (держите, чтобы идти)" title="Назад">▼</button>
+  <button class="btn" id="w-right" type="button" aria-label="Повернуться вправо (держите)" title="Вправо">▶</button>
 </div>
 <div class="ui card" id="cutbar" hidden role="group" aria-label="Разрез модели">
   <div class="seg" role="group" aria-label="Как резать">
@@ -89,8 +99,8 @@
   <button class="btn" id="b-plot" aria-pressed="true" type="button"
       title="Граница участка: замер по спутниковому снимку, точность около 1 м">Граница</button>
 </div>
-<div class="ui card hint" id="hint">Тяните — вращать вокруг точки под мышкой, колесо — приблизить, правая кнопка —
-    сдвиг. Нажмите на деталь — карточка с номером и размерами.</div>
+<div class="ui card hint" id="hint">Тяните — вращать, колесо — приблизить, правая кнопка — сдвиг. Стрелки — лететь и
+    поворачивать, Shift + ← → — вбок, Q и E — ниже и выше. Нажмите на деталь — карточка с номером.</div>
 <div class="ui card" id="measure-out" hidden role="status" aria-live="polite"></div>
 <div class="ui" id="cube" role="group" aria-label="Кубик видов: нажмите сторону, чтобы посмотреть с неё">
   <div id="cube-in">
@@ -108,6 +118,12 @@
   </div>
 </div>
 <div class="ui card" id="intro" hidden role="status" aria-live="polite"></div>
+<div id="flash" aria-hidden="true"></div>
+<div class="ui card" id="shot" hidden role="status" aria-live="polite">
+  <img id="shot-img" alt="Снимок модели">
+  <div class="shot-txt"><b id="shot-t"></b><span id="shot-s"></span></div>
+  <button class="btn" id="shot-x" type="button" aria-label="Закрыть">✕</button>
+</div>
 
 <aside class="ui" id="panel" aria-label="Сведения">
   <section class="card" id="info" hidden aria-live="polite">

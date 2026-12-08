@@ -45,12 +45,22 @@ const ok = (name, cond, info) => checks.push({ name, ok: !!cond, info });
       same = 0;
     for (let i = 0; i < 30 && same < 2; i++) {
       await p.waitForTimeout(900);
-      const c = await p.evaluate(() =>
-        OMAD_VIEW.camera.position
-          .toArray()
-          .concat(OMAD_VIEW.controls.target.toArray())
-          .map((v) => v.toFixed(3))
-          .join()
+      // замер — после двух настоящих кадров: при медленной отрисовке начало подлёта не примем за «стоит»
+      const c = await p.evaluate(
+        () =>
+          new Promise((res) =>
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() =>
+                res(
+                  OMAD_VIEW.camera.position
+                    .toArray()
+                    .concat(OMAD_VIEW.controls.target.toArray())
+                    .map((v) => v.toFixed(3))
+                    .join()
+                )
+              )
+            )
+          )
       );
       same = c === last ? same + 1 : 0;
       last = c;
