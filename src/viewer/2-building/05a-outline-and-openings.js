@@ -1,12 +1,22 @@
   /* ---------------- outline ---------------- */
   var op = octPts(),
     fb = M.frontBay;
-  var bayArc = [];
-  var NF = fb.facets || 16;
-  for (var i = 1; i < NF; i++) {
-    var t = (Math.PI * i) / NF;
-    bayArc.push([(fb.x0 + fb.x1) / 2 + ((fb.x1 - fb.x0) / 2) * Math.cos(t), fb.z + fb.depth + fb.bulge * Math.sin(t)]);
-  }
+  // главный вход: прямая стенка со скошенными углами (bayTop — выше ниши), внизу стекло на fb.niche глубже (bayLow)
+  var zBay = fb.z + fb.out,
+    zNiche = zBay - fb.niche,
+    kNiche = (zNiche - fb.z) / fb.out; // какая доля скоса остаётся у ниши
+  var bayTop = [
+    [fb.x1, D],
+    [fb.x1 - fb.cham, zBay],
+    [fb.x0 + fb.cham, zBay],
+    [fb.x0, D]
+  ];
+  var bayLow = [
+    [fb.x1, D],
+    [fb.x1 - fb.cham * kNiche, zNiche],
+    [fb.x0 + fb.cham * kNiche, zNiche],
+    [fb.x0, D]
+  ];
   var northPts = [];
   M.north.forEach(function (s) {
     northPts.push([s[0], s[2]], [s[1], s[2]]);
@@ -15,13 +25,7 @@
     WW = M.westWallEnd;
   var rNE = [op[1][0] + ((EW - op[1][1]) * (op[2][0] - op[1][0])) / (op[2][1] - op[1][1]), EW]; // точка на грани С-В
   var octFront = [op[6][0], D];
-  var southWithBay = [[W, EW], rNE, op[2], op[3], op[4], op[5], op[6], octFront, [fb.x1, D], [fb.x1, fb.z + fb.depth]]
-    .concat(bayArc)
-    .concat([
-      [fb.x0, fb.z + fb.depth],
-      [fb.x0, D],
-      [0, D]
-    ]);
+  var southWithBay = [[W, EW], rNE, op[2], op[3], op[4], op[5], op[6], octFront].concat(bayLow).concat([[0, D]]);
   var southNoBay = [[W, EW], rNE, op[2], op[3], op[4], op[5], op[6], octFront, [0, D]];
   var OUTLINE = northPts.concat(southWithBay);
   var OUTLINE2 = northPts.concat(southNoBay);

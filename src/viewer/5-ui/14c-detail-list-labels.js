@@ -162,7 +162,7 @@
       add("ул. Қайқубод", new THREE.Vector3(57.5 - OX, LV.ground, 2 - OZ), "street");
       if (state.plot && M.site.boundaryLine)
         add(M.site.boundaryLabel || "Граница участка", new THREE.Vector3(26 - OX, LV.ground, 40.4 - OZ), "feat ap");
-      add("Главный вход", new THREE.Vector3(17.48 - OX, 1.2, 34.8 - OZ), "feat");
+      add("Главный вход", new THREE.Vector3(17.65 - OX, 1.2, 33.3 - OZ), "feat");
       add("Стеклянный зал · +9,7, фонарь ≈ +12,1", new THREE.Vector3(17.63 - OX, 12.6, 4 - OZ), "feat");
       add("Восьмигранная башня · +12,4", new THREE.Vector3(34.3 - OX, LV.octagonCrown + 0.4, 29.3 - OZ), "feat");
       add("Свод · +14,15", new THREE.Vector3(17.65 - OX, LV.vaultTop + 0.6, 19 - OZ), "feat");

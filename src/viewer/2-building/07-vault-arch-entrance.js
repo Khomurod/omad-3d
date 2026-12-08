@@ -155,70 +155,137 @@
     );
   })();
 
-  /* ---------------- гранёный стеклянный вход ---------------- */
-  var zf = fb.z + fb.depth + fb.bulge,
-    bcx = (fb.x0 + fb.x1) / 2;
+  /* ---------------- главный вход: прямая стеклянная стенка со скосами, внизу ниша с дверями ----------------
+     План 2-го этажа 2004 г. и слова владельца 08.12.2026 (размеры — M.frontBay). Контур — bayTop / bayLow из 05a. */
   (function () {
-    var bayPts = [
-      [fb.x1, D],
-      [fb.x1, fb.z + fb.depth]
-    ]
-      .concat(bayArc)
-      .concat([
-        [fb.x0, fb.z + fb.depth],
-        [fb.x0, D]
-      ]);
-    for (var i = 0; i < bayPts.length - 1; i++)
-      (function (a, b, k) {
-        el(
-          "Ф",
-          k === 0
-            ? "Боковая грань стеклянного входа (восток)"
-            : k === bayPts.length - 2
-              ? "Боковая грань стеклянного входа (запад)"
-              : "Грань стеклянного входа",
-          { src: "photo" },
-          function () {
-            nm("Цоколь грани");
-            seg("f1", "plinth", a[0], a[1], b[0], b[1], LV.ground, 0, 0.3, 0.3, 0);
-            var e = curtain(a, b, 0, LV.portalHub, { step: 0.8, transoms: [2.2, 4.65, 6.2, 7.75] });
-            nm("Тёмная полоса под буквами");
-            boxE("f1", "mullion", e, -0.05, e.len + 0.05, 2.85, 3.05, 0.06, 0.1);
-          }
-        );
-      })(bayPts[i], bayPts[i + 1], i);
-    el("Ф", "Кровля стеклянного входа", { src: "photo" }, function () {
-      nm("Белая плита кровли");
-      slab("roof", "white", bayPts, null, LV.portalHub - 0.1, LV.portalHub + 0.06);
+    var yN = fb.nicheTop,
+      dr = fb.doors,
+      TR = [4.65, 6.2, 7.75],
+      DOC = { src: "doc", note: "План 2-го этажа 2004 г.; форму подтвердил владелец 08.12.2026." };
+    // нижняя часть скоса (у ниши): стекло и две стойки; имена свои, чтобы не повторять части curtain
+    function lowGlass(e, y0, y1) {
+      nm("Стекло внизу");
+      boxE("f1", "glass", e, 0, e.len, y0, y1, 0, 0.04);
+      nm("Стойка внизу у фасада");
+      boxE("f1", "bronzeFrame", e, -0.03, 0.03, y0, y1, 0, 0.12);
+      nm("Стойка внизу у ниши");
+      boxE("f1", "bronzeFrame", e, e.len - 0.03, e.len + 0.03, y0, y1, 0, 0.12);
+    }
+    // скосы: обходим контур с востока на запад, тогда нормаль смотрит наружу
+    [
+      ["Скос стеклянного входа (восток)", bayTop[0], bayTop[1], bayLow[0], bayLow[1]],
+      ["Скос стеклянного входа (запад)", bayTop[2], bayTop[3], bayLow[2], bayLow[3]]
+    ].forEach(function (c) {
+      el("Ф", c[0], DOC, function () {
+        nm("Цоколь");
+        seg("f1", "plinth", c[3][0], c[3][1], c[4][0], c[4][1], LV.ground, 0, 0.3, 0.3, 0);
+        lowGlass(edgeOf(c[3], c[4]), 0, yN);
+        curtain(c[1], c[2], yN, LV.portalHub, { step: 0.8, transoms: TR });
+      });
     });
-    // стеклянные двери главного входа: две створки в тёмной раме на средней грани,
-    // ручки из нержавейки (владелец, 20.11.2026: без арендаторов)
-    var fc = bayArc.length / 2 - 1,
-      fa = bayArc[fc],
-      fbp = bayArc[fc + 1],
-      ec = edgeOf(fa, fbp),
-      mid = ec.len / 2;
+    var eF = edgeOf(bayTop[1], bayTop[2]); // передняя стенка над нишей, с востока на запад
+    el("Ф", "Передняя стенка стеклянного входа", DOC, function () {
+      curtain(bayTop[1], bayTop[2], yN, LV.portalHub, { step: 0.8, transoms: TR });
+      nm("Тёмная балка над нишей");
+      boxE("f1", "mullion", eF, -0.05, eF.len + 0.05, yN - 0.05, yN + 0.2, 0.06, 0.12);
+    });
+    el("Ф", "Кровля стеклянного входа", DOC, function () {
+      nm("Белая плита кровли");
+      slab("roof", "white", bayTop, null, LV.portalHub - 0.1, LV.portalHub + 0.06);
+    });
+    // ниша: стекло на fb.niche глубже; проёмы дверей — s от восточного угла ниши
+    var eN = edgeOf(bayLow[1], bayLow[2]),
+      mid = eN.len / 2,
+      dE = [mid - dr.sideAt - dr.side / 2, mid - dr.sideAt + dr.side / 2],
+      dA = [mid - dr.auto / 2, mid + dr.auto / 2],
+      dW = [mid + dr.sideAt - dr.side / 2, mid + dr.sideAt + dr.side / 2];
     el(
       "Ф",
-      "Двери главного входа",
-      { src: "photo", note: "Две стеклянные створки в тёмной раме, ручки из нержавеющей стали." },
+      "Ниша входа",
+      {
+        src: "doc",
+        note: "Внизу на всю ширину входа стекло на 0,40 м глубже; верх ниши чуть выше дверей (владелец, 08.12.2026)."
+      },
       function () {
-        [mid - 0.92, mid, mid + 0.92].forEach(function (sd, i) {
-          nm(["Левая стойка", "Средняя стойка", "Правая стойка"][i]);
-          boxE("f1", "bronzeFrame", ec, sd - 0.035, sd + 0.035, 0, 2.26, 0.07, 0.1);
+        nm("Потолок ниши");
+        slab("f1", "soffit", [bayLow[1], bayTop[1], bayTop[2], bayLow[2]], null, yN - 0.12, yN);
+        nm("Цоколь");
+        seg("f1", "plinth", bayLow[1][0], bayLow[1][1], bayLow[2][0], bayLow[2][1], LV.ground, 0, 0.3, 0.3, 0);
+        [
+          [0, dE[0]],
+          [dE[1], dA[0]],
+          [dA[1], dW[0]],
+          [dW[1], eN.len]
+        ].forEach(function (g, i) {
+          nm("Стекло между дверями " + (i + 1));
+          boxE("f1", "glass", eN, g[0], g[1], 0, dr.h, 0, 0.04);
         });
-        nm("Перемычка над дверями");
-        boxE("f1", "bronzeFrame", ec, mid - 0.955, mid + 0.955, 2.2, 2.28, 0.07, 0.1);
-        nm("Порог");
-        boxE("f1", "bronzeFrame", ec, mid - 0.92, mid + 0.92, 0, 0.09, 0.07, 0.08);
-        [mid - 0.13, mid + 0.13].forEach(function (sd, i) {
-          nm(i ? "Ручка правой створки" : "Ручка левой створки");
-          boxE("f1", "steel", ec, sd - 0.016, sd + 0.016, 0.85, 1.4, 0.15, 0.03);
+        nm("Стекло над дверями");
+        boxE("f1", "glass", eN, 0, eN.len, dr.h, yN - 0.12, 0, 0.04);
+        [0, dE[0], dE[1], dA[0], dA[1], dW[0], dW[1], eN.len].forEach(function (s, i) {
+          nm("Стойка " + (i + 1));
+          boxE("f1", "bronzeFrame", eN, s - 0.035, s + 0.035, 0, yN - 0.12, 0, 0.12);
         });
+        nm("Ригель над дверями");
+        boxE("f1", "bronzeFrame", eN, 0, eN.len, dr.h - 0.03, dr.h + 0.03, 0, 0.11);
       }
     );
-    // буквы OMAD: крупные кремовые объёмные буквы ≈ 0,95 м над входом,
-    // по одной на грань и две на средней (фото 1207, старое фото 08)
+    // рамка створки: стойки и перекладины одной частью
+    function leafFrame(name, s0, s1, y1) {
+      part(name);
+      boxE("f1", "bronzeFrame", eN, s0, s0 + 0.05, 0.03, y1, -0.02, 0.06);
+      boxE("f1", "bronzeFrame", eN, s1 - 0.05, s1, 0.03, y1, -0.02, 0.06);
+      boxE("f1", "bronzeFrame", eN, s0, s1, 0.03, 0.13, -0.02, 0.06);
+      boxE("f1", "bronzeFrame", eN, s0, s1, y1 - 0.05, y1, -0.02, 0.06);
+      endPart();
+    }
+    el(
+      "Ф",
+      "Раздвижная дверь главного входа",
+      {
+        src: "doc",
+        note: "Автоматическая, открывается сама, ручек нет (владелец, 08.12.2026). Ширина ≈ 2,4 м — условно."
+      },
+      function () {
+        var m = (dA[0] + dA[1]) / 2;
+        [
+          ["Восточная створка", dA[0] + 0.035, m],
+          ["Западная створка", m, dA[1] - 0.035]
+        ].forEach(function (c) {
+          nm(c[0]);
+          boxE("f1", "glass", eN, c[1] + 0.03, c[2] - 0.03, 0.08, dr.h - 0.08, -0.02, 0.02);
+          leafFrame("Рама: " + c[0].toLowerCase(), c[1], c[2], dr.h - 0.03);
+        });
+        nm("Короб привода над дверью");
+        boxE("f1", "mullion", eN, dA[0] - 0.05, dA[1] + 0.05, dr.h + 0.03, dr.h + 0.25, 0.1, 0.16);
+        nm("Порог");
+        boxE("f1", "bronzeFrame", eN, dA[0], dA[1], 0, 0.03, 0, 0.14);
+      }
+    );
+    [
+      ["Дверь с ручкой (восток)", dE],
+      ["Дверь с ручкой (запад)", dW]
+    ].forEach(function (c) {
+      el(
+        "Ф",
+        c[0],
+        { src: "doc", note: "Обычная распашная дверь с ручкой (владелец, 08.12.2026). Ширина ≈ 0,9 м — условно." },
+        function () {
+          var s0 = c[1][0] + 0.035,
+            s1 = c[1][1] - 0.035,
+            east = c[1] === dE,
+            sh = east ? s0 + 0.12 : s1 - 0.12; // ручка у края, дальнего от раздвижной двери
+          nm("Полотно двери");
+          boxE("f1", "glass", eN, s0 + 0.03, s1 - 0.03, 0.08, dr.h - 0.08, -0.02, 0.02);
+          leafFrame("Рама двери", s0, s1, dr.h - 0.03);
+          nm("Ручка");
+          boxE("f1", "steel", eN, sh - 0.016, sh + 0.016, 0.85, 1.4, 0.07, 0.03);
+          nm("Порог");
+          boxE("f1", "bronzeFrame", eN, c[1][0], c[1][1], 0, 0.03, 0, 0.14);
+        }
+      );
+    });
+    // буквы OMAD: крупные кремовые объёмные буквы ≈ 1 м на передней стенке над нишей (фото 1207, старое фото 08)
     function letter(ch, e, sc) {
       var c = document.createElement("canvas");
       c.width = 256;
@@ -256,17 +323,16 @@
       groups.f1.add(m);
       tagMesh(m, "Буква " + ch, "cream");
     }
-    var eE = edgeOf(bayArc[fc - 1], fa),
-      eW = edgeOf(fbp, bayArc[fc + 2]);
     el(
       "Ф",
       "Буквы OMAD над входом",
-      { src: "photo", note: "Кремовые объёмные буквы ≈ 1 м, по фото 1207." },
+      { src: "photo", note: "Кремовые объёмные буквы ≈ 1 м на стекле над нишей, по фото 1207 (владелец, 08.12.2026)." },
       function () {
-        letter("O", eW, 0.52);
-        letter("M", ec, mid + 0.47);
-        letter("A", ec, mid - 0.47);
-        letter("D", eE, eE.len - 0.52);
+        var c = eF.len / 2;
+        letter("D", eF, c - 1.65);
+        letter("A", eF, c - 0.55);
+        letter("M", eF, c + 0.55);
+        letter("O", eF, c + 1.65);
       }
     );
   })();
