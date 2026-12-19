@@ -49,6 +49,27 @@ const ok = (name, cond, info) => checks.push({ name, ok: !!cond, info });
         }),
       n
     );
+  // ждём конца перехода (класс clean-fade снят) и два настоящих кадра: на медленной машине таймер в 0,3 с
+  // и плавность срабатывают позже, и через 0,7 с панели бывают ещё прозрачными
+  const settle = async (p) => {
+    await p
+      .waitForFunction(() => !document.body.classList.contains("clean-fade"), null, { timeout: 20000 })
+      .catch(() => {});
+    await frames(p, 2);
+  };
+  // ждём, пока условие про кнопки в углу выполнится (или 20 с), потом проверяем как раньше
+  const barUntil = (p, sleep, op) =>
+    p
+      .waitForFunction(
+        ([sleep, op]) => {
+          const b = document.getElementById("cleanbar"),
+            o = +getComputedStyle(b).opacity;
+          return b.classList.contains("sleep") === sleep && (sleep ? o < op : o > op);
+        },
+        [sleep, op],
+        { timeout: 20000 }
+      )
+      .catch(() => {});
   // что видно: панели и кнопки (.ui), подписи, кнопки в углу
   const seen = (p) =>
     p.evaluate(() => {
@@ -82,7 +103,7 @@ const ok = (name, cond, info) => checks.push({ name, ok: !!cond, info });
   );
   ok("кнопка «Чистый вид» в верхней полосе", await p.isVisible("#b-clean"));
   await p.click("#b-clean", { timeout: 90000 });
-  await p.waitForTimeout(600);
+  await settle(p);
   s = await seen(p);
   ok("«Чистый вид»: панели, кнопки, кубик и подписи спрятаны", s.clean && !s.shown.length && !s.labels, s.shown);
   ok("«Чистый вид»: здание по центру (без сдвига под окно)", !s.offset);
@@ -95,12 +116,13 @@ const ok = (name, cond, info) => checks.push({ name, ok: !!cond, info });
     await p.evaluate(() => document.getElementById("info").hidden && !document.querySelector("#info-body *"))
   );
   // без движения мыши кнопки в углу гаснут, от движения — снова видны
-  await p.waitForTimeout(3500);
+  await p.waitForTimeout(3000);
+  await barUntil(p, true, 0.05);
   s = await seen(p);
   ok("без движения мыши кнопки в углу гаснут", s.sleep && s.barOpacity < 0.05, s);
   await p.mouse.move(300, 300);
   await p.mouse.move(320, 320);
-  await p.waitForTimeout(700);
+  await barUntil(p, false, 0.5);
   s = await seen(p);
   ok("мышь пошевелили — кнопки в углу видны", !s.sleep && s.barOpacity > 0.5, s);
   // стрелки работают и в чистом виде
@@ -124,7 +146,7 @@ const ok = (name, cond, info) => checks.push({ name, ok: !!cond, info });
   ok("карточка снимка видна и в чистом виде", await p.isVisible("#shot"));
   // H возвращает
   await p.keyboard.press("h");
-  await p.waitForTimeout(700);
+  await settle(p);
   s = await seen(p);
   ok("H: всё вернулось, сдвиг под окно тоже", !s.clean && s.shown.length > 6 && s.labels && s.offset && !s.bar, s);
   ok("кнопка снова «не нажата»", s.pressed === "false", s.pressed);
@@ -132,16 +154,16 @@ const ok = (name, cond, info) => checks.push({ name, ok: !!cond, info });
   await p.evaluate(() =>
     document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "р", code: "KeyH", bubbles: true }))
   );
-  await p.waitForTimeout(500);
+  await settle(p);
   ok("русская раскладка: «Р» на месте H включает", (await seen(p)).clean);
   await p.keyboard.press("Escape");
-  await p.waitForTimeout(600);
+  await settle(p);
   ok("Esc возвращает всё", !(await seen(p)).clean);
   // «Вернуть» в углу
   await p.click("#b-clean", { timeout: 90000 });
-  await p.waitForTimeout(500);
+  await settle(p);
   await p.click("#clean-x", { timeout: 90000 });
-  await p.waitForTimeout(600);
+  await settle(p);
   s = await seen(p);
   ok("«Вернуть» в углу возвращает всё", !s.clean && s.shown.length > 6 && !s.bar, s);
   // в поле поиска H — просто буква
@@ -168,7 +190,10 @@ const ok = (name, cond, info) => checks.push({ name, ok: !!cond, info });
     row
   );
   await p.tap("#b-clean", { timeout: 90000 });
-  await p.waitForTimeout(3600);
+  await settle(p);
+  await p.waitForTimeout(3000);
+  await barUntil(p, true, 1); // на телефоне «гаснут» = только бледнеют: ждём класс sleep и конец плавности
+  await p.waitForTimeout(600);
   s = await seen(p);
   ok("телефон: всё спрятано, в углу кнопки", s.clean && !s.shown.length && s.bar, s);
   ok("телефон: кнопки в углу не гаснут совсем, только бледнеют", s.sleep && s.barOpacity > 0.4, s);
@@ -177,7 +202,7 @@ const ok = (name, cond, info) => checks.push({ name, ok: !!cond, info });
   );
   ok("телефон: кнопки в углу под палец (не ниже 44 px)", big);
   await p.tap("#clean-x", { timeout: 90000 });
-  await p.waitForTimeout(600);
+  await settle(p);
   s = await seen(p);
   ok("телефон: «Вернуть» возвращает всё", !s.clean && s.shown.length > 4 && !s.bar, s);
   ok("телефон: без ошибок на странице", !errs.length, errs.join(" | "));
