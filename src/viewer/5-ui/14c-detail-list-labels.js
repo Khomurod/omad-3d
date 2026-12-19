@@ -163,14 +163,17 @@
       if (state.plot && M.site.boundaryLine)
         add(M.site.boundaryLabel || "Граница участка", new THREE.Vector3(26 - OX, LV.ground, 40.4 - OZ), "feat ap");
       add("Главный вход", new THREE.Vector3(17.65 - OX, 1.2, 33.3 - OZ), "feat");
-      add("Стеклянный зал · +9,7, фонарь ≈ +12,1", new THREE.Vector3(17.63 - OX, 12.6, 4 - OZ), "feat");
-      add("Восьмигранная башня · +12,4", new THREE.Vector3(34.3 - OX, LV.octagonCrown + 0.4, 29.3 - OZ), "feat");
+      var gh = M.glassHall,
+        oc = M.octagon;
+      add("Стеклянный зал · +9,7, фонарь ≈ +12,1", new THREE.Vector3((gh.x0 + gh.x1) / 2 - OX, 12.6, 4 - OZ), "feat");
+      var ocx = (oc.x0 + oc.x1) / 2,
+        ocz = (oc.z0 + oc.z1) / 2;
+      add("Восьмигранная башня · +12,4", new THREE.Vector3(ocx - OX, LV.octagonCrown + 0.4, ocz - OZ), "feat");
       add("Свод · +14,15", new THREE.Vector3(17.65 - OX, LV.vaultTop + 0.6, 19 - OZ), "feat");
       add("Пристройка (после 2009)", new THREE.Vector3(7.6 - OX, 3.2, 33.2 - OZ), "feat ap");
       return;
     }
     unitsOf(state.floor).forEach(function (u) {
-      if (u.num === "5*") return;
       add(
         u.num + (u.area ? " · " + fmt(u.area, 1) + " м²" : ""),
         new THREE.Vector3(u._c[0] - OX, floorY[u.floor] + 0.3, u._c[1] - OZ),

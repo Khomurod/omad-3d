@@ -312,11 +312,25 @@ const html =
   R.selectMs = Date.now() - t1;
   R.firstEl = await p.textContent("#info h2");
   await p.click('[data-tab="details"]');
+  // поиск срабатывает с задержкой; на загруженной машине ждём, пока список отфильтруется, а не 0,4 с
+  const rows = () => p.$$eval("#dlist tr[data-code]", (t) => t.length);
+  const all = await rows();
   await p.fill("#dsearch", "колонн");
-  await p.waitForTimeout(400);
-  R.searchRows = await p.$$eval("#dlist tr[data-code]", (t) => t.length);
+  await p
+    .waitForFunction((n) => document.querySelectorAll("#dlist tr[data-code]").length < n, all, { timeout: 20000 })
+    .catch(() => {});
+  R.searchRows = await rows();
   await p.fill("#dsearch", (R.firstCode = await p.evaluate(() => OMAD_VIEW.details.els[0].code)));
-  await p.waitForTimeout(400);
+  await p
+    .waitForFunction(
+      (c) => {
+        const t = document.querySelector("#dlist tr[data-code]");
+        return t && t.dataset.code === c;
+      },
+      R.firstCode,
+      { timeout: 20000 }
+    )
+    .catch(() => {});
   R.searchByCode = await p.$$eval("#dlist tr[data-code]", (t) => t.map((x) => x.dataset.code).slice(0, 3));
   await p.keyboard.press("Escape");
   R.escClosed = await p.evaluate(() => document.getElementById("info").hidden && !OMAD_VIEW.details.current());

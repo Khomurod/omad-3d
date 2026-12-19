@@ -140,23 +140,29 @@
     tree(24.5, 43.6, PUB, 8.5, 2.3);
     tree(31.3, 43.0, PUB, 8.5, 2.4); // деревья на тротуаре ул. А. Яссавий — спутник
     // линия границы участка (слой «Граница») — только если включена в данных (site.boundaryLine)
+    // запад и север границы могут отличаться от края мощения (site.boundary — в закрытой части)
+    var BW = S.boundary ? S.boundary.west : S.westX,
+      BN = S.boundary ? S.boundary.north : ZP;
     var OWNP = [
-      [S.westX, ZP],
-      [S.eastX, ZP]
+      [BW, BN],
+      [S.eastX, BN]
     ]
       .concat(S.seCorner.slice().reverse())
       .concat(S.south.slice().reverse())
-      .concat([S.swCorner]);
+      .concat([[BW, S.swCorner[1]]]);
     function yOwn(x, z, i) {
-      if (x <= S.westX + 0.01) return z < ZH ? yNW(z) : PUB;
-      if (i === 0) return x < 0 ? yNW(ZP) : yNE(x);
+      if (x <= BW + 0.01) return z < ZH ? yNW(z) : PUB;
+      if (i === 0) return x < 0 ? yNW(BN) : yNE(x);
       return x >= 36 && z < 31.0 ? ET : G;
     }
     if (S.boundaryLine)
       el(
         "У",
         "Граница участка",
-        { src: "photo", note: "Замер по спутниковому снимку, точность около 1 м." },
+        {
+          src: S.boundary ? "approx" : "photo",
+          note: S.boundaryNote || "Замер по спутниковому снимку, точность около 1 м."
+        },
         function () {
           OWNP.forEach(function (a, i) {
             var b = OWNP[(i + 1) % OWNP.length],

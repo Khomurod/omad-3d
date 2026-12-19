@@ -113,31 +113,43 @@
       nm("Плита пола");
       slab("f1", "floor", octPts(), null, -0.25, 0);
     });
+    // грани башни со стороны здания: [начало, конец, число стёкол]; очень короткие (< 0,2 м) не строим
     [
-      [op[0], op[1]],
-      [op[7], op[0]],
-      [op[1], rNE],
-      [octFront, op[7]]
-    ].forEach(function (p, k) {
-      var ee = edgeOf(p[0], p[1]);
-      el(
-        "Б",
-        "Грань башни над кровлей: " + compass(ee.nx, ee.nz),
-        { src: "approx", note: "Грань со стороны здания: ниже кровли — внутренняя стена, выше кровли — остекление." },
-        function () {
-          curtain(p[0], p[1], LV.roof, g0, {
-            cols: k === 1 ? 3 : k === 2 ? 1 : 2,
-            transoms: [9.0, 10.5],
-            post: 0.14,
-            postMat: "silver"
-          });
-          nm("Стена 1-го этажа");
-          seg("f1", "stone", p[0][0], p[0][1], p[1][0], p[1][1], 0, LV.floor2 - 0.3, 0.15, 0.15, 0);
-          nm("Стена 2-го этажа");
-          seg("f2", "stone", p[0][0], p[0][1], p[1][0], p[1][1], LV.floor2, LV.roof - 0.3, 0.15, 0.15, 0);
-        }
-      );
-    });
+      [op[0], op[1], 2],
+      [op[7], op[0], 3],
+      [op[1], rNE, 1]
+    ]
+      .concat(
+        octClip
+          ? [
+              [octFront, op[6], 1],
+              [op[6], op[7], 2]
+            ]
+          : [[octFront, op[7], 2]]
+      )
+      .filter(function (p) {
+        return Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]) > 0.2;
+      })
+      .forEach(function (p) {
+        var ee = edgeOf(p[0], p[1]);
+        el(
+          "Б",
+          "Грань башни над кровлей: " + compass(ee.nx, ee.nz),
+          { src: "approx", note: "Грань со стороны здания: ниже кровли — внутренняя стена, выше кровли — остекление." },
+          function () {
+            curtain(p[0], p[1], LV.roof, g0, {
+              cols: p[2],
+              transoms: [9.0, 10.5],
+              post: 0.14,
+              postMat: "silver"
+            });
+            nm("Стена 1-го этажа");
+            seg("f1", "stone", p[0][0], p[0][1], p[1][0], p[1][1], 0, LV.floor2 - 0.3, 0.15, 0.15, 0);
+            nm("Стена 2-го этажа");
+            seg("f2", "stone", p[0][0], p[0][1], p[1][0], p[1][1], LV.floor2, LV.roof - 0.3, 0.15, 0.15, 0);
+          }
+        );
+      });
     var cx = (oct.x0 + oct.x1) / 2,
       cz = (oct.z0 + oct.z1) / 2,
       Rc = LV.octagonCrown - top;

@@ -24,9 +24,18 @@
   var EW = M.eastWallEnd,
     WW = M.westWallEnd;
   var rNE = [op[1][0] + ((EW - op[1][1]) * (op[2][0] - op[1][0])) / (op[2][1] - op[1][1]), EW]; // точка на грани С-В
-  var octFront = [op[6][0], D];
-  var southWithBay = [[W, EW], rNE, op[2], op[3], op[4], op[5], op[6], octFront].concat(bayLow).concat([[0, D]]);
-  var southNoBay = [[W, EW], rNE, op[2], op[3], op[4], op[5], op[6], octFront, [0, D]];
+  // башня выступает за стекло фасада меньше своего скоса (с 1.20 — на 1,1 м по плану 2004 г.):
+  // тогда юго-западная грань сама пересекает линию фасада, а западная грань целиком внутри здания
+  var octClip = op[6][1] < D - 0.01;
+  var octFront = octClip
+    ? [op[5][0] + ((op[6][0] - op[5][0]) * (op[5][1] - D)) / (op[5][1] - op[6][1]), D]
+    : [op[6][0], D];
+  var octOut = [rNE, op[2], op[3], op[4], op[5]].concat(octClip ? [] : [op[6]]).concat([octFront]);
+  var southWithBay = [[W, EW]]
+    .concat(octOut)
+    .concat(bayLow)
+    .concat([[0, D]]);
+  var southNoBay = [[W, EW]].concat(octOut).concat([[0, D]]);
   var OUTLINE = northPts.concat(southWithBay);
   var OUTLINE2 = northPts.concat(southNoBay);
 
@@ -57,15 +66,8 @@
   edges.push(eEast);
   var eEastRet = edgeOf([W, EW], rNE, { type: "stone", kind: "eastRet", top: LV.eastCornice, id: "eastRet" });
   edges.push(eEastRet);
-  [
-    [rNE, op[2]],
-    [op[2], op[3]],
-    [op[3], op[4]],
-    [op[4], op[5]],
-    [op[5], op[6]],
-    [op[6], octFront]
-  ].forEach(function (p, k) {
-    edges.push(edgeOf(p[0], p[1], { type: "oct", diag: k === 0 || k === 2 || k === 4, id: "oct" + k }));
+  octOut.slice(1).forEach(function (q, k) {
+    edges.push(edgeOf(octOut[k], q, { type: "oct", diag: k === 0 || k === 2 || k === 4, id: "oct" + k }));
   });
   edges.push(edgeOf(octFront, [fb.x1, D], { type: "front", id: "frontE" }));
   edges.push(edgeOf([fb.x0, D], [0, D], { type: "front", id: "frontW" }));
